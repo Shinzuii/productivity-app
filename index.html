@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boss Fight</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- "defer" runs the script after the HTML has been read -->
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <h1><span aria-hidden="true">⚔️</span> Boss Fight</h1>
+    <p>Every deadline is a boss. Focus to deal damage.</p>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" id="tab-arena" aria-pressed="true">Arena</button>
+      <button type="button" id="tab-trophies" aria-pressed="false">Trophy Room (<span id="trophy-count">0</span>)</button>
+    </nav>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="alert" hidden></p>
+    <!-- Screen readers read this aloud when its text changes -->
+    <p id="status" class="status" role="status"></p>
+
+    <section id="view-arena">
+      <form id="add-form" class="panel" novalidate>
+        <h2>Summon a boss</h2>
+        <label for="add-name">Task name</label>
+        <input id="add-name" name="name" maxlength="80" autocomplete="off" required>
+
+        <label for="add-hours">Estimated hours</label>
+        <input id="add-hours" name="hours" type="number" step="any" min="0" inputmode="decimal" required>
+
+        <label for="add-deadline">Deadline (date and time)</label>
+        <input id="add-deadline" name="deadline" type="datetime-local" required>
+
+        <p class="error" role="alert"></p>
+        <button type="submit" class="primary">Add boss</button>
+      </form>
+
+      <h2>Arena</h2>
+      <div id="empty" class="panel empty" hidden>
+        <p class="art" aria-hidden="true">🏰 🗡️ 🐉</p>
+        <p><strong>The arena is quiet.</strong></p>
+        <p>Add a task with a deadline above to summon your first boss.
+           Then press <em>First strike</em> for an easy 5-minute start.</p>
+      </div>
+      <ul id="boss-list" class="cards"></ul>
+    </section>
+
+    <section id="view-trophies" hidden>
+      <h2>Trophy Room</h2>
+      <p id="trophy-empty" class="panel empty">
+        <span class="art" aria-hidden="true">🏆</span><br>
+        No trophies yet. Defeat a boss to fill this room.
+      </p>
+      <ul id="trophy-list" class="cards"></ul>
+    </section>
+  </main>
+
+  <!-- One card is copied from this template for each boss -->
+  <template id="boss-template">
+    <li class="card">
+      <div class="card-head">
+        <span class="sprite" aria-hidden="true"></span>
+        <div>
+          <h3 class="boss-name"></h3>
+          <p class="phase"></p>
+        </div>
+      </div>
+      <p class="badge" hidden></p>
+      <div class="hp-bar" role="progressbar" aria-valuemin="0">
+        <div class="hp-fill"></div>
+      </div>
+      <p class="hp-text"></p>
+      <p class="countdown"></p>
+      <p class="timer" hidden></p>
+      <p class="busy-note" hidden>🔒 Another boss has the timer. Stop it to start here.</p>
+      <div class="actions">
+        <button type="button" data-action="start" class="primary">Start focus</button>
+        <button type="button" data-action="strike">First strike (5 min)</button>
+        <button type="button" data-action="pause" class="primary">Pause</button>
+        <button type="button" data-action="stop">Stop</button>
+        <button type="button" data-action="confirm" class="primary">Confirm victory</button>
+        <button type="button" data-action="finish">Finish early</button>
+        <button type="button" data-action="edit">Edit</button>
+        <button type="button" data-action="delete" class="danger-btn">Delete</button>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form" novalidate>
+      <h2 id="edit-title">Edit boss</h2>
+      <label for="edit-name">Task name</label>
+      <input id="edit-name" name="name" maxlength="80" autocomplete="off" required>
+
+      <label for="edit-hours">Estimated hours (this phase)</label>
+      <input id="edit-hours" name="hours" type="number" step="any" min="0" inputmode="decimal" required>
+
+      <label for="edit-deadline">Deadline (date and time)</label>
+      <input id="edit-deadline" name="deadline" type="datetime-local" required>
+
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" data-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="defeat-dialog" aria-labelledby="defeat-title">
+    <h2 id="defeat-title">HP is 0!</h2>
+    <p><strong id="defeat-name"></strong></p>
+    <div id="defeat-ask">
+      <p>Is the task really done?</p>
+      <div class="actions">
+        <button type="button" id="defeat-yes" class="primary">Yes, it's done</button>
+        <button type="button" id="defeat-no">No, not yet</button>
+        <button type="button" data-close>Decide later</button>
+      </div>
+    </div>
+    <form id="phase-form" novalidate hidden>
+      <label for="phase-hours">The boss enters a new phase! How many more hours are needed?</label>
+      <input id="phase-hours" name="hours" type="number" step="any" min="0" inputmode="decimal" required>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="primary">Start new phase</button>
+        <button type="button" data-close>Decide later</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><p>Boss Fight needs JavaScript to run.</p></noscript>
+</body>
+</html>

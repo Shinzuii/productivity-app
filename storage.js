@@ -31,6 +31,7 @@ function emptyState() {
     settings: {
       sound: true,
       reminders: true,
+      theme: 'classic',
       focusMinutes: FOCUS_MINUTES,
       strikeMinutes: STRIKE_MINUTES,
       breakMinutes: BREAK_MINUTES,
@@ -81,6 +82,8 @@ function parseData(raw) {
   });
   for (const boss of bosses) {
     if (!Array.isArray(boss.reminded)) delete boss.reminded;
+    if (boss.parts !== undefined) boss.parts = Array.isArray(boss.parts) ? boss.parts.filter(isValidPart) : [];
+    if (typeof boss.subject !== 'string') delete boss.subject;
     if (!(boss.today && typeof boss.today.date === 'string' && isNumber(boss.today.ms))) delete boss.today;
     // Older trophies that reached 0 HP were fully timed
     if (boss.defeatedAt !== null && boss.tracked === undefined && hpLeft(boss) === 0) boss.tracked = true;
@@ -100,6 +103,7 @@ function parseData(raw) {
   }
   clean.settings.sound = data.settings?.sound !== false;
   clean.settings.reminders = data.settings?.reminders !== false;
+  if (typeof data.settings?.theme === 'string') clean.settings.theme = data.settings.theme;
   for (const key of ['focusMinutes', 'strikeMinutes', 'breakMinutes']) {
     if (isLength(data.settings?.[key])) clean.settings[key] = data.settings[key];
   }

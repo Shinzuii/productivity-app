@@ -149,6 +149,8 @@ function openEdit(boss) {
   form.elements.name.value = boss.name;
   form.elements.hours.value = Number((maxHp(boss) / 60).toFixed(4));
   form.elements.deadline.value = toInputValue(boss.deadline);
+  form.elements.subject.value = boss.subject || '';
+  form.elements.repeat.checked = Boolean(boss.repeatWeekly);
   clearErrors(form);
   $('#edit-dialog').showModal();
 }
@@ -175,7 +177,21 @@ function readBossForm(form, oldDeadline = null) {
     form.elements[field].setAttribute('aria-invalid', 'true');
     form.elements[field].focus();
   }
-  return error ? null : { name, minutes: hoursToMinutes(Number(hoursText)), deadline };
+  return error ? null : {
+    name,
+    minutes: hoursToMinutes(Number(hoursText)),
+    deadline,
+    subject: form.elements.subject.value.trim(),
+    repeatWeekly: form.elements.repeat.checked,
+  };
+}
+
+function removePart(bossId, partId) {
+  const boss = findBoss(bossId);
+  if (!boss) return;
+  boss.parts = (boss.parts || []).filter((p) => p.id !== partId);
+  commit();
+  cards.get(bossId).querySelector('.part-input').focus();
 }
 
 function handleCardAction(action, id) {
@@ -213,6 +229,14 @@ function handleCardAction(action, id) {
       showVictory();
       announce(`"${boss.name}" moved to the Trophy Room.`);
       break;
+    case 'add-part': {
+      const input = cards.get(id).querySelector('.part-input');
+      addPart(boss, input.value.trim());
+      input.value = '';
+      commit();
+      input.focus();
+      return;
+    }
     case 'edit':
       openEdit(boss);
       return;
@@ -360,7 +384,10 @@ function bindEvents() {
     const data = readBossForm(event.target);
     if (!data) return;
     addBoss(data.name, data.minutes, data.deadline);
-    const id = state.bosses[state.bosses.length - 1].id;
+    const boss = state.bosses[state.bosses.length - 1];
+    Object.assign(boss, { subject: data.subject, repeatWeekly: data.repeatWeekly });
+    const id = boss.id;
+    $('#filter-subject').value = '';       // make sure the new boss is visible
     event.target.reset();
     $('#estimate-hint').hidden = true;
     formOpen = false;
@@ -398,7 +425,32 @@ function bindEvents() {
   $('#boss-list').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');
     if (!button) return;
-    handleCardAction(button.dataset.action, button.closest('.card').dataset.id);
+    const id = button.closest('.card').dataset.id;
+    if (button.dataset.action === 'remove-part') removePart(id, button.dataset.partId);
+    else handleCardAction(button.dataset.action, id);
+  });
+
+  $('#boss-list').addEventListener('change', (event) => {
+    const { part } = event.target.dataset;
+    if (!part) return;
+    const boss = findBoss(event.target.closest('.card').dataset.id);
+    const found = boss?.parts?.find((p) => p.id === part);
+    if (!found) return;
+    found.done = event.target.checked;
+    commit();
+    cards.get(boss.id).querySelector(`[data-part="${CSS.escape(part)}"]`)?.focus();
+  });
+  // Enter in the "new part" box adds it
+  $('#boss-list').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !event.target.classList.contains('part-input')) return;
+    event.preventDefault();
+    handleCardAction('add-part', event.target.closest('.card').dataset.id);
+  });
+
+  $('#filter-subject').addEventListener('change', () => renderArena(Date.now()));
+  $('#theme-select').addEventListener('change', (event) => {
+    state.settings.theme = event.target.value;
+    commit();
   });
 
   $('#edit-form').addEventListener('submit', (event) => {
@@ -409,6 +461,7 @@ function bindEvents() {
     const data = readBossForm(event.target, boss.deadline);
     if (!data) return;
     editBoss(boss, data.name, data.minutes, data.deadline);
+    Object.assign(boss, { subject: data.subject, repeatWeekly: data.repeatWeekly });
     $('#edit-dialog').close();
     commit();
     // A smaller estimate can bring HP to 0

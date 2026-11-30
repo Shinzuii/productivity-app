@@ -52,6 +52,36 @@ function showVictory() {
   setTimeout(() => el.remove(), 1600);
 }
 
+// Rebuilt only when the parts change, so typing and focus are kept
+function renderParts(card, boss) {
+  const parts = boss.parts || [];
+  const signature = JSON.stringify(parts);
+  if (card.dataset.parts === signature) return;
+  card.dataset.parts = signature;
+  card.querySelector('.parts-summary').textContent =
+    parts.length ? `Parts (${parts.filter((p) => p.done).length}/${parts.length})` : 'Break into parts';
+  const items = parts.map((part) => {
+    const li = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = part.done;
+    box.dataset.part = part.id;
+    const text = document.createElement('span');
+    text.textContent = part.text;
+    label.append(box, text);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.dataset.action = 'remove-part';
+    remove.dataset.partId = part.id;
+    remove.textContent = '✖';
+    remove.setAttribute('aria-label', `Remove part ${part.text}`);
+    li.append(label, remove);
+    return li;
+  });
+  card.querySelector('.parts-list').replaceChildren(...items);
+}
+
 // Cards are reused rather than rebuilt every second.
 // Rebuilding would throw away keyboard focus and restart animations.
 function updateCard(card, boss, now) {
@@ -62,7 +92,11 @@ function updateCard(card, boss, now) {
   const timer = state.timer && state.timer.bossId === boss.id ? state.timer : null;
 
   q('.boss-name').textContent = boss.name;
-  q('.tier').textContent = bossTier(boss);
+  const stage = powerStage(boss, now);
+  card.dataset.stage = stage ? stage.id : '';
+  q('.tier').textContent = [bossTier(boss), boss.subject, stage?.label, boss.repeatWeekly ? '🔁 Weekly' : '']
+    .filter(Boolean).join(' · ');
+  renderParts(card, boss);
   q('.due').textContent = `Due ${formatDate(boss.deadline)}`;
   q('.phase').textContent = boss.phases.length > 1 ? `Phase ${boss.phases.length}` : '';
   q('.phase').hidden = boss.phases.length === 1;
@@ -136,6 +170,63 @@ function updateCard(card, boss, now) {
   }
 }
 
+// Keeps the subject menu up to date and returns the chosen subject
+function renderFilter() {
+  const names = subjects();
+  const select = $('#filter-subject');
+  const signature = JSON.stringify(names);
+  if (select.dataset.names !== signature) {
+    const chosen = select.value;
+    select.dataset.names = signature;
+    select.replaceChildren(new Option('All subjects', ''), ...names.map((n) => new Option(n, n)));
+    select.value = names.includes(chosen) ? chosen : '';
+    $('#subject-list').replaceChildren(...names.map((n) => new Option(n, n)));
+  }
+  $('#filter').hidden = names.length === 0;
+  return select.value;
+}
+
+function renderStats() {
+  const stats = weeklyStats(Date.now());
+  $('#week-summary').textContent = `${formatDuration(stats.total)} focused · ${stats.defeated} defeated, ` +
+    `${stats.onTime} on time`;
+  const most = Math.max(...stats.days.map((d) => d.ms), 1);
+  $('#week-bars').replaceChildren(...stats.days.map((day) => {
+    const li = document.createElement('li');
+    const label = document.createElement('span');
+    label.textContent = day.label;
+    const bar = document.createElement('span');
+    bar.className = 'week-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.style.setProperty('--size', day.ms / most);
+    const value = document.createElement('span');
+    value.textContent = formatDuration(day.ms);
+    li.append(label, bar, value);
+    return li;
+  }));
+
+  const list = achievements();
+  $('#achievement-count').textContent = `(${list.filter((a) => a.earned).length}/${list.length})`;
+  $('#achievement-list').replaceChildren(...list.map((a) => {
+    const li = document.createElement('li');
+    li.textContent = `${a.earned ? a.icon : '🔒'} ${a.name}: ${a.how}${a.earned ? ' ✔' : ''}`;
+    li.classList.toggle('locked', !a.earned);
+    return li;
+  }));
+}
+
+function renderThemes() {
+  const { level } = levelInfo();
+  const select = $('#theme-select');
+  select.replaceChildren(...THEMES.map((t) => {
+    const option = new Option(level >= t.level ? t.name : `${t.name} (level ${t.level})`, t.id);
+    option.disabled = level < t.level;
+    return option;
+  }));
+  applyTheme();
+  select.value = document.body.dataset.theme;
+}
+
 const isFighting = (boss) => Number(state.timer?.bossId === boss.id);
 
 function renderArena(now) {
@@ -149,13 +240,18 @@ function renderArena(now) {
     if (!active.some((b) => b.id === id)) { card.remove(); cards.delete(id); }
   }
 
+  const filter = renderFilter();
   active.forEach((boss, index) => {
     if (!cards.has(boss.id)) cards.set(boss.id, createCard(boss));
     const card = cards.get(boss.id);
     updateCard(card, boss, now);
+    // The boss with the timer is never filtered away
+    card.hidden = Boolean(filter) && boss.subject !== filter && !isFighting(boss);
     // Only move a card if it is out of order
     if (list.children[index] !== card) list.insertBefore(card, list.children[index] || null);
   });
+
+  $('#filter-empty').hidden = !filter || active.length === 0 || active.some((b) => !cards.get(b.id).hidden);
 
   // With no bosses the form is always open; otherwise the button toggles it
   const none = active.length === 0;
@@ -304,6 +400,8 @@ function renderLive() {
 function render() {
   renderLive();
   renderTrophies();
+  renderStats();
+  renderThemes();
   renderLearning();
   renderSettings();
 }

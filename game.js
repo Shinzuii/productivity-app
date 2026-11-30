@@ -69,10 +69,12 @@ function deleteBoss(id) {
 }
 
 // tracked = was all the work done with the timer? (for estimate learning)
+// Returns next week's copy for a repeating boss, otherwise null
 function markDefeated(boss, tracked) {
   if (state.timer && state.timer.bossId === boss.id) state.timer = null;
   boss.defeatedAt = Date.now();
   boss.tracked = tracked;
+  return spawnRepeat(boss);
 }
 
 // Undo a victory: the boss returns with the HP it had

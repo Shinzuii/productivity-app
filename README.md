@@ -15,6 +15,14 @@ Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build ste
 - **Warnings:** a card shows *Danger* when the work left is more than 4 focus hours per day remaining, and *Overdue* after the deadline.
 - **Trophy room:** estimated time, focused time and date defeated for each finished boss.
 - **Edit and delete**, with a confirmation before deleting.
+- **Alerts:** a sound and an optional notification when a session or break ends.
+- **Breaks:** a 5-minute break is offered after each full focus session.
+- **Trophy management:** send a boss back to the arena or delete its trophy.
+- **Progress:** XP and levels (1 focused minute = 1 XP), daily streaks and boss tiers.
+- **Today's plan:** spreads the remaining work over the days before each deadline.
+- **Estimate learning:** after 3 fully timed victories, shows how your tasks compare with your guesses.
+- **Backup:** export and import your data as a JSON file.
+- **Offline and installable** when served over HTTPS.
 
 ## Run it
 
@@ -24,7 +32,15 @@ Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build ste
    ```
 2. Open `index.html` in a modern browser.
 
-No installation or server is needed.
+No installation or server is needed. Offline support and installing need the app to be served over HTTPS.
+
+## Publish with GitHub Pages
+
+1. Open the repository's **Settings → Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**.
+3. Select `main` and `/ (root)`, then press **Save**.
+
+After a few minutes the app is at https://shinzuii.github.io/productivity-app/. Data saved there is separate from data saved when opening the file directly, so use export and import to move it.
 
 ## How to play
 
@@ -42,16 +58,20 @@ The timer keeps counting if you close the page, up to the end of the current ses
 | `index.html` | Page structure, forms, card template and dialogs |
 | `style.css` | Retro theme, responsive layout and animations |
 | `app.js` | Constants, storage, game rules, timer, rendering and events |
+| `progress.js` | XP, streaks, tiers, estimate learning and daily plan |
+| `alerts.js` | Sound and notifications |
+| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline support and installing |
 
 ## Settings
 
-Edit the constants at the top of `app.js`:
+Edit the constants at the top of `app.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and `MIN_TROPHIES_TO_LEARN` are in `progress.js`):
 
 | Constant | Default | Meaning |
 | --- | --- | --- |
 | `FOCUS_HOURS_PER_DAY` | `4` | Focus hours per day used for the danger warning |
 | `FOCUS_MINUTES` | `25` | Length of a focus session |
 | `STRIKE_MINUTES` | `5` | Length of a first strike |
+| `BREAK_MINUTES` | `5` | Length of a break |
 | `MAX_HOURS` | `1000` | Largest estimate you can enter |
 
 ## How it works
@@ -60,7 +80,7 @@ Edit the constants at the top of `app.js`:
 - **Saving:** data is kept in your browser's `localStorage` under `bossfight.v1`. It does not sync between browsers or devices, and clearing site data erases it.
 - **Damaged data:** the app shows a warning instead of crashing, and attempts to save a backup under `bossfight.backup`.
 
-## Not included yet
+## Limitations
 
-- Accounts or a backend
-- Learning from past estimates (estimated and focused time are already saved for this)
+- No accounts or sync: each browser keeps its own data.
+- Alerts only work while the app is open. Some phones pause background pages, which can delay them.

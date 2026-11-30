@@ -4,17 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boss Fight</title>
+  <meta name="theme-color" content="#12101f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
   <!-- "defer" runs the script after the HTML has been read -->
+  <script src="progress.js" defer></script>
+  <script src="alerts.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header class="top">
     <h1><span aria-hidden="true">⚔️</span> Boss Fight</h1>
     <p>Every deadline is a boss. Focus to deal damage.</p>
+    <div class="hud">
+      <p><strong id="level-text"></strong> <span id="streak-text"></span></p>
+      <div id="xp-bar" class="xp-bar" role="progressbar" aria-label="XP to next level" aria-valuemin="0">
+        <div id="xp-fill" class="xp-fill"></div>
+      </div>
+    </div>
     <nav class="tabs" aria-label="Views">
       <button type="button" id="tab-arena" aria-pressed="true">Arena</button>
       <button type="button" id="tab-trophies" aria-pressed="false">Trophy Room (<span id="trophy-count">0</span>)</button>
+      <button type="button" id="tab-settings" aria-pressed="false">Settings</button>
     </nav>
   </header>
 
@@ -24,6 +37,20 @@
     <p id="status" class="toast" role="status"></p>
 
     <section id="view-arena">
+      <div id="rest" class="panel rest" hidden>
+        <p id="rest-text"></p>
+        <div class="actions">
+          <button type="button" id="rest-start" class="primary">Start 5-min break</button>
+          <button type="button" id="rest-end">Skip</button>
+        </div>
+      </div>
+
+      <details id="plan" class="panel plan" hidden>
+        <summary>📅 Today's plan: <span id="plan-total"></span></summary>
+        <ul id="plan-list"></ul>
+        <p id="plan-warning" hidden></p>
+      </details>
+
       <div class="toolbar">
         <h2>Arena</h2>
         <button type="button" id="new-boss" class="primary" aria-expanded="false" aria-controls="add-form">+ New boss</button>
@@ -49,6 +76,8 @@
           <button type="button" data-hours="4">4 hours</button>
         </div>
 
+        <p id="estimate-hint" class="hint" hidden></p>
+
         <label for="add-deadline">Deadline (date and time)</label>
         <input id="add-deadline" name="deadline" type="datetime-local" required>
         <div class="chips" role="group" aria-label="Quick deadlines, all at 11:59 PM">
@@ -70,11 +99,35 @@
 
     <section id="view-trophies" hidden>
       <h2>Trophy Room</h2>
+      <p id="learning" class="hint"></p>
       <p id="trophy-empty" class="panel empty">
         <span class="art" aria-hidden="true">🏆</span><br>
         No trophies yet. Defeat a boss to fill this room.
       </p>
       <ul id="trophy-list" class="cards"></ul>
+    </section>
+
+    <section id="view-settings" hidden>
+      <h2>Settings</h2>
+      <div class="panel">
+        <h3>Alerts</h3>
+        <label class="check"><input type="checkbox" id="sound-toggle"> Play a sound when a timer ends</label>
+        <div class="actions">
+          <button type="button" id="sound-test">Test sound</button>
+          <button type="button" id="notify-enable">Turn on notifications</button>
+        </div>
+        <p id="notify-status" class="hint"></p>
+        <p class="hint">Alerts only work while the app is open in a tab or window.</p>
+      </div>
+      <div class="panel">
+        <h3>Backup</h3>
+        <p>Your data is saved only in this browser. Export a copy to keep it safe or move it to another device.</p>
+        <div class="actions">
+          <button type="button" id="export" class="primary">Export backup</button>
+          <button type="button" id="import">Import backup</button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
     </section>
   </main>
 
@@ -86,6 +139,7 @@
         <div>
           <h3 class="boss-name"></h3>
           <p class="due"></p>
+          <p class="tier"></p>
           <p class="phase"></p>
         </div>
       </div>

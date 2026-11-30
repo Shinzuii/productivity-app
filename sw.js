@@ -1,0 +1,40 @@
+// Service worker: lets the installed app open without internet.
+// It only runs when the app is served over https (like GitHub Pages).
+const CACHE = 'bossfight-v1';
+const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'app.js',
+               'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+// Network first, so you get updates; the saved copy is only for offline
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  event.respondWith(
+    fetch(request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request, { ignoreSearch: true }))
+  );
+});
+
+// Tapping a notification brings the app back
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((windows) =>
+      windows.length ? windows[0].focus() : self.clients.openWindow('./'))
+  );
+});

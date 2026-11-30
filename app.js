@@ -6,6 +6,7 @@
 const FOCUS_HOURS_PER_DAY = 4;   // used by the danger warning
 const FOCUS_MINUTES = 25;
 const STRIKE_MINUTES = 5;
+const BREAK_MINUTES = 5;
 const MAX_HOURS = 1000;          // stops typos like 100000 hours
 
 const STORAGE_KEY = 'bossfight.v1';
@@ -19,7 +20,15 @@ const SPRITES = ['🐉', '👹', '👾', '🦂', '🐙', '🧟', '🦖', '👻']
    2. STORAGE (the only code that touches localStorage)
    ========================================================= */
 function emptyState() {
-  return { version: 1, bosses: [], timer: null };
+  return {
+    version: 1,
+    bosses: [],
+    timer: null,
+    rest: null,               // break: null, or { endsAt } (null = offered)
+    xpMs: 0,                  // all focused time ever
+    days: {},                 // "2026-11-30" -> focused ms that day
+    settings: { sound: true },
+  };
 }
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -44,6 +53,46 @@ function isValidTimer(t, bosses) {
     bosses.some((b) => b.id === t.bossId && b.defeatedAt === null);
 }
 
+// Turns saved text into a safe state. Returns null if unusable.
+// Used both for localStorage and for imported backup files.
+function parseData(raw) {
+  let data = null;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || data.version !== 1 || !Array.isArray(data.bosses)) return null;
+
+  // Keep the good bosses even if some are broken
+  const seen = new Set();
+  const bosses = data.bosses.filter((b) => {
+    if (!isValidBoss(b) || seen.has(b.id)) return false;
+    seen.add(b.id);
+    return true;
+  });
+  for (const boss of bosses) {
+    if (!(boss.today && typeof boss.today.date === 'string' && isNumber(boss.today.ms))) delete boss.today;
+    // Older trophies that reached 0 HP were fully timed
+    if (boss.defeatedAt !== null && boss.tracked === undefined && hpLeft(boss) === 0) boss.tracked = true;
+  }
+
+  const clean = emptyState();
+  clean.bosses = bosses;
+  clean.timer = isValidTimer(data.timer, bosses) ? data.timer : null;
+  const rest = data.rest;
+  if (rest && (rest.endsAt === null || isNumber(rest.endsAt))) clean.rest = { endsAt: rest.endsAt };
+  // Data saved before XP existed: count the focus already on the bosses
+  clean.xpMs = isNumber(data.xpMs) && data.xpMs >= 0
+    ? data.xpMs
+    : bosses.reduce((sum, b) => sum + totalFocusedMs(b), 0);
+  for (const [key, ms] of Object.entries(data.days || {})) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(key) && isNumber(ms) && ms > 0) clean.days[key] = ms;
+  }
+  clean.settings.sound = data.settings?.sound !== false;
+  return { state: clean, skipped: data.bosses.length - bosses.length };
+}
+
 // Never throws. Returns { state, warning }.
 function loadState() {
   let raw = null;
@@ -54,27 +103,17 @@ function loadState() {
   }
   if (raw === null) return { state: emptyState(), warning: '' };  // first visit
 
-  let data = null;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    // leave data as null; handled below
-  }
-
-  if (!data || data.version !== 1 || !Array.isArray(data.bosses)) {
+  const parsed = parseData(raw);
+  if (!parsed) {
     backUp(raw);
     return { state: emptyState(), warning: 'Saved data was damaged. Starting fresh (a backup copy was attempted).' };
   }
-
-  // Keep the good bosses even if some are broken
-  const bosses = data.bosses.filter(isValidBoss);
-  const timer = isValidTimer(data.timer, bosses) ? data.timer : null;
   let warning = '';
-  if (bosses.length !== data.bosses.length) {
+  if (parsed.skipped > 0) {
     backUp(raw);
     warning = 'Some damaged bosses were skipped (a backup copy was attempted).';
   }
-  return { state: { version: 1, bosses, timer }, warning };
+  return { state: parsed.state, warning };
 }
 
 function backUp(raw) {
@@ -157,9 +196,17 @@ function deleteBoss(id) {
   state.bosses = state.bosses.filter((b) => b.id !== id);
 }
 
-function markDefeated(boss) {
+// tracked = was all the work done with the timer? (for estimate learning)
+function markDefeated(boss, tracked) {
   if (state.timer && state.timer.bossId === boss.id) state.timer = null;
   boss.defeatedAt = Date.now();
+  boss.tracked = tracked;
+}
+
+// Undo a victory: the boss returns with the HP it had
+function restoreBoss(boss) {
+  boss.defeatedAt = null;
+  delete boss.tracked;
 }
 
 function startNewPhase(boss, minutes) {
@@ -183,6 +230,7 @@ function elapsedMs(timer, now) {
 
 function startTimer(bossId, minutes) {
   if (state.timer) return;  // only one timer at a time
+  state.rest = null;        // fighting again ends the break
   state.timer = {
     bossId,
     durationMs: minutes * MINUTE,
@@ -204,7 +252,14 @@ function applyTimer(now) {
   const elapsed = elapsedMs(timer, now);
   const uncounted = Math.max(0, elapsed - timer.creditedMs);
   const needed = Math.max(0, maxHp(boss) * MINUTE - phase.focusedMs);
-  phase.focusedMs += Math.min(uncounted, needed);  // no overkill
+  const added = Math.min(uncounted, needed);       // no overkill
+  phase.focusedMs += added;
+  // When did this focus happen? If the page was closed, it was when the
+  // session ended, not now. This keeps streaks on the correct day.
+  const at = timer.startedAt === null
+    ? now
+    : Math.min(now, timer.startedAt + timer.durationMs - timer.accumulatedMs);
+  recordFocus(boss, added, at);
   timer.creditedMs = Math.max(timer.creditedMs, elapsed);
 
   if (hpLeft(boss) === 0) { state.timer = null; return 'defeated'; }
@@ -293,8 +348,30 @@ function createCard(boss) {
   card.querySelector('[data-action="start"]').textContent = `Start focus (${FOCUS_MINUTES} min)`;
   card.querySelector('[data-action="strike"]').textContent = `First strike (${STRIKE_MINUTES} min)`;
   card.querySelector('.sprite').textContent = spriteFor(boss.id);
-  card.addEventListener('animationend', () => card.classList.remove('hit'));
+  card.addEventListener('animationend', (event) => {
+    // Child animations bubble up here too, so check which one ended
+    if (event.target === card) card.classList.remove('hit');
+  });
   return card;
+}
+
+// A "-3" that floats up and then removes itself
+function showDamage(card, amount) {
+  const el = document.createElement('span');
+  el.className = 'damage';
+  el.setAttribute('aria-hidden', 'true');  // the HP text already says it
+  el.textContent = `-${amount}`;
+  el.addEventListener('animationend', () => el.remove());
+  card.append(el);
+}
+
+function showVictory() {
+  const el = document.createElement('div');
+  el.className = 'victory';
+  el.setAttribute('aria-hidden', 'true');
+  el.textContent = '💥 🏆 💥 VICTORY!';
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1600);
 }
 
 // Cards are reused rather than rebuilt every second.
@@ -307,6 +384,7 @@ function updateCard(card, boss, now) {
   const timer = state.timer && state.timer.bossId === boss.id ? state.timer : null;
 
   q('.boss-name').textContent = boss.name;
+  q('.tier').textContent = bossTier(boss);
   q('.due').textContent = `Due ${formatDate(boss.deadline)}`;
   q('.phase').textContent = boss.phases.length > 1 ? `Phase ${boss.phases.length}` : '';
   q('.phase').hidden = boss.phases.length === 1;
@@ -317,6 +395,7 @@ function updateCard(card, boss, now) {
     card.classList.remove('hit');
     void card.offsetWidth;          // forces a reflow so the animation restarts
     card.classList.add('hit');
+    showDamage(card, previous - hp);
   }
   card.dataset.hp = hp;
   card.dataset.phase = boss.phases.length;
@@ -434,17 +513,111 @@ function renderTrophies() {
       dd.textContent = value;
       details.append(dt, dd);
     }
-    li.append(title, details);
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    for (const [action, text, style] of [['restore', 'Back to arena', ''], ['remove', 'Delete', 'danger-btn']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.trophy = action;
+      button.dataset.id = boss.id;
+      button.className = style;
+      button.textContent = text;
+      actions.append(button);
+    }
+    li.append(title, details, actions);
     return li;
   });
   $('#trophy-list').replaceChildren(...items);
 }
 
+function renderHud() {
+  const { level, into } = levelInfo();
+  const streak = streakDays(Date.now());
+  $('#level-text').textContent = `Level ${level} · ${into}/${XP_PER_LEVEL} XP`;
+  $('#streak-text').textContent = streak ? `· 🔥 ${streak}-day streak` : '· No streak yet';
+  $('#xp-bar').setAttribute('aria-valuemax', XP_PER_LEVEL);
+  $('#xp-bar').setAttribute('aria-valuenow', into);
+  $('#xp-fill').style.width = `${(into / XP_PER_LEVEL) * 100}%`;
+}
+
+function renderPlan() {
+  const plan = dailyPlan(Date.now());
+  $('#plan').hidden = plan.length === 0;
+  const total = plan.reduce((sum, item) => sum + item.ms, 0);
+  $('#plan-total').textContent = total ? `${formatDuration(total)} to go` : 'done for today ✔';
+  const items = plan.map(({ boss, ms }) => {
+    const li = document.createElement('li');
+    li.textContent = ms ? `${boss.name}: ${formatDuration(ms)}` : `${boss.name}: done for today ✔`;
+    return li;
+  });
+  $('#plan-list').replaceChildren(...items);
+  const tooMuch = total > FOCUS_HOURS_PER_DAY * HOUR;
+  $('#plan-warning').hidden = !tooMuch;
+  $('#plan-warning').textContent = `⚠️ That is more than your ${FOCUS_HOURS_PER_DAY} focus hours a day.`;
+}
+
+function renderRest() {
+  const rest = state.rest;
+  $('#rest').hidden = !rest;
+  if (!rest) return;
+  const offered = rest.endsAt === null;
+  const text = offered
+    ? '☕ Nice work. Take a short break?'
+    : `☕ Break: ${formatClock(Math.max(0, rest.endsAt - Date.now()))}`;
+  if ($('#rest-text').textContent !== text) $('#rest-text').textContent = text;
+  $('#rest-start').hidden = !offered;
+  $('#rest-start').textContent = `Start ${BREAK_MINUTES}-min break`;
+  $('#rest-end').textContent = offered ? 'Skip' : 'End break';
+}
+
+function renderLearning() {
+  const { ratio, count } = estimateRatio();
+  $('#learning').textContent = ratio === null
+    ? `Estimate learning: ${count} of ${MIN_TROPHIES_TO_LEARN} fully timed victories so far.`
+    : `📈 Your tasks usually take ${ratio.toFixed(1)}× your first guess (from ${count} victories).`;
+  renderEstimateHint();
+}
+
+// Under the hours field: what your history says about this guess
+function renderEstimateHint() {
+  const { ratio } = estimateRatio();
+  const hours = Number($('#add-hours').value);
+  const show = ratio !== null && hours > 0 && hours <= MAX_HOURS;
+  $('#estimate-hint').hidden = !show;
+  if (show) {
+    $('#estimate-hint').textContent =
+      `📈 Based on your history, this may take about ${formatDuration(hours * ratio * HOUR)}.`;
+  }
+}
+
+function renderSettings() {
+  $('#sound-toggle').checked = state.settings.sound;
+  const supported = 'Notification' in window;
+  const permission = supported ? Notification.permission : 'unsupported';
+  $('#notify-enable').hidden = permission !== 'default';
+  $('#notify-status').textContent = {
+    granted: '✔ Notifications are on.',
+    denied: '✖ Notifications are blocked. Allow them in your browser settings for this site.',
+    unsupported: 'This browser does not support notifications.',
+    default: 'Notifications are off.',
+  }[permission];
+}
+
+// Everything that can change while a timer runs
+function renderLive() {
+  renderArena(Date.now());
+  renderHud();
+  renderPlan();
+  renderRest();
+  renderTitle();
+}
+
 // Full redraw: use after bosses are added, changed or removed
 function render() {
-  renderArena(Date.now());
+  renderLive();
   renderTrophies();
-  renderTitle();
+  renderLearning();
+  renderSettings();
 }
 
 // The tab title shows the timer even when you are in another tab
@@ -482,6 +655,25 @@ function clearErrors(form) {
 function commit() {
   saveState();
   render();
+  scheduleAlarm();
+}
+
+// A one-off timeout for the exact end time. Background tabs can delay
+// the every-second interval by up to a minute, which makes alerts late.
+let alarm = null;
+function scheduleAlarm() {
+  clearTimeout(alarm);
+  const t = state.timer;
+  let wait = null;
+  if (t && t.startedAt !== null) wait = t.durationMs - elapsedMs(t, Date.now());
+  else if (state.rest?.endsAt) wait = state.rest.endsAt - Date.now();
+  if (wait !== null) alarm = setTimeout(tick, Math.max(0, wait) + 50);
+}
+
+function alertUser(title, body) {
+  announce(`${title} ${body}`);
+  if (state.settings.sound) playChime();
+  showSystemNotification(title, body);
 }
 
 // Runs every second, and whenever the tab becomes visible again
@@ -492,18 +684,26 @@ function tick() {
     // Remember this before the Pause/Stop buttons get hidden
     const hadFocus = Boolean(cards.get(boss.id)?.contains(document.activeElement));
     const result = applyTimer(Date.now());
+    if (result === 'complete') {
+      // Offer a break after a full session, not after a first strike
+      if (timer.durationMs === FOCUS_MINUTES * MINUTE) state.rest = { endsAt: null };
+      alertUser('Session complete!', `Good work on "${boss.name}".`);
+    }
     saveState();
-    if (result === 'complete') announce(`Session complete on "${boss.name}". Take a break!`);
     if (result === 'defeated') {
-      announce(`"${boss.name}" has 0 HP!`);
+      alertUser('HP is 0!', `"${boss.name}" is ready to be defeated.`);
       renderArena(Date.now());
       openDefeat(boss.id);
     }
     renderArena(Date.now());
     if (result && hadFocus && !$('dialog[open]')) keepFocus(boss.id);
   }
-  renderArena(Date.now());
-  renderTitle();
+  if (state.rest?.endsAt && Date.now() >= state.rest.endsAt) {
+    state.rest = null;
+    saveState();
+    alertUser('Break over!', 'Ready for the next round?');
+  }
+  renderLive();
 }
 
 function openDefeat(id) {
@@ -578,8 +778,14 @@ function handleCardAction(action, id) {
       return;
     case 'finish':
       if (!confirm(`Mark "${boss.name}" as done with ${hpLeft(boss)} HP left?`)) return;
-      applyTimer(Date.now());  // count the time spent on the question above
-      markDefeated(boss);
+      {
+        // Nothing timed yet? Then there is nothing to ask about
+        const tracked = totalFocusedMs(boss) > 0 && confirm('Did you do ALL the work with the timer running?\n\n' +
+          'OK = yes, use it to improve your estimates\nCancel = no, some work was not timed');
+        applyTimer(Date.now());  // count the time spent on the questions above
+        markDefeated(boss, tracked);
+      }
+      showVictory();
       announce(`"${boss.name}" moved to the Trophy Room.`);
       break;
     case 'edit':
@@ -606,15 +812,98 @@ function keepFocus(id) {
 }
 
 function showView(name) {
-  for (const view of ['arena', 'trophies']) {
+  for (const view of ['arena', 'trophies', 'settings']) {
     $(`#view-${view}`).hidden = view !== name;
     $(`#tab-${view}`).setAttribute('aria-pressed', String(view === name));
   }
 }
 
+function exportBackup() {
+  const file = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = `bossfight-backup-${dayKey(Date.now())}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  announce('Backup exported.');
+}
+
+async function importBackup(file) {
+  let parsed = null;
+  try {
+    parsed = parseData(await file.text());
+  } catch { /* unreadable file */ }
+  if (!parsed) {
+    announce('That file is not a Boss Fight backup. Nothing was changed.');
+    return;
+  }
+  const count = parsed.state.bosses.length;
+  const note = parsed.skipped ? ` ${parsed.skipped} damaged entries will be skipped.` : '';
+  if (!confirm(`Replace everything here with the backup (${count} bosses and trophies)?${note}`)) return;
+  backUp(JSON.stringify(state));
+  state = parsed.state;
+  state.timer = null;  // an old running timer should not deal damage now
+  state.rest = null;
+  commit();
+  announce('Backup imported.');
+}
+
+function bindSettings() {
+  $('#sound-toggle').addEventListener('change', (event) => {
+    state.settings.sound = event.target.checked;
+    saveState();
+  });
+  $('#sound-test').addEventListener('click', () => {
+    unlockAudio();
+    setTimeout(playChime, 50);
+  });
+  $('#notify-enable').addEventListener('click', async () => {
+    try { await Notification.requestPermission(); } catch { /* ignore */ }
+    renderSettings();
+  });
+  $('#export').addEventListener('click', exportBackup);
+  $('#import').addEventListener('click', () => $('#import-file').click());
+  $('#import-file').addEventListener('change', (event) => {
+    const [file] = event.target.files;
+    event.target.value = '';  // lets you choose the same file again
+    if (file) importBackup(file);
+  });
+}
+
 function bindEvents() {
   $('#tab-arena').addEventListener('click', () => showView('arena'));
   $('#tab-trophies').addEventListener('click', () => showView('trophies'));
+  $('#tab-settings').addEventListener('click', () => { renderSettings(); showView('settings'); });
+
+  $('#trophy-list').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-trophy]');
+    const boss = button && findBoss(button.dataset.id);
+    if (!boss) return;
+    if (button.dataset.trophy === 'restore') {
+      restoreBoss(boss);
+      announce(`"${boss.name}" is back in the arena.`);
+    } else {
+      if (!confirm(`Delete the trophy "${boss.name}"? This cannot be undone. Your XP stays.`)) return;
+      deleteBoss(boss.id);
+      announce('Trophy deleted.');
+    }
+    commit();
+    $('#tab-trophies').focus();
+  });
+
+  $('#rest-start').addEventListener('click', () => {
+    state.rest = { endsAt: Date.now() + BREAK_MINUTES * MINUTE };
+    commit();
+    $('#rest-end').focus();
+  });
+  $('#rest-end').addEventListener('click', () => {
+    state.rest = null;
+    commit();
+    $('#tab-arena').focus();
+  });
+
+  $('#add-hours').addEventListener('input', renderEstimateHint);
+  bindSettings();
 
   $('#add-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -623,6 +912,7 @@ function bindEvents() {
     addBoss(data.name, data.minutes, data.deadline);
     const id = state.bosses[state.bosses.length - 1].id;
     event.target.reset();
+    $('#estimate-hint').hidden = true;
     formOpen = false;
     commit();
     announce(`Boss "${data.name}" has appeared!`);
@@ -642,7 +932,10 @@ function bindEvents() {
   $('#add-form').addEventListener('click', (event) => {
     const { hours, days } = event.target.dataset;
     const form = $('#add-form');
-    if (hours) form.elements.hours.value = hours;
+    if (hours) {
+      form.elements.hours.value = hours;
+      renderEstimateHint();
+    }
     if (days) {
       const date = new Date();
       date.setDate(date.getDate() + Number(days));
@@ -679,8 +972,9 @@ function bindEvents() {
     const boss = findBoss(defeatId);
     $('#defeat-dialog').close();
     if (!boss) return;
-    markDefeated(boss);
+    markDefeated(boss, true);  // HP reached 0, so the work was timed
     commit();
+    showVictory();
     announce(`Victory! "${boss.name}" is in the Trophy Room.`);
     $('#tab-trophies').focus();
   });
@@ -729,7 +1023,12 @@ function init() {
   bindEvents();
   render();
   tick();  // counts any time that passed while the page was closed
+  scheduleAlarm();
   setInterval(tick, 1000);
+  // Offline support. Not available when opening the file directly.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
 }
 
 init();

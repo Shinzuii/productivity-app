@@ -43,6 +43,42 @@ function setNativeAlarm(at, title, body) {
   }).catch(() => { alarmKey = undefined; });
 }
 
+// Deadline reminders use ids from 1000 up, apart from the timer alarm
+let reminderKey;
+
+function setNativeReminders(bosses, enabled) {
+  if (!isNativeApp()) return;
+  const wanted = [];
+  for (const boss of enabled ? bosses : []) {
+    if (boss.defeatedAt !== null) continue;
+    for (const r of remindersFor(boss)) {
+      if (r.at > Date.now()) wanted.push({ at: r.at, title: reminderText(r.hours), body: boss.name });
+    }
+  }
+  wanted.sort((a, b) => a.at - b.at);
+  const list = wanted.slice(0, 40);        // Android limits pending alarms
+  const key = JSON.stringify(list);
+  if (key === reminderKey) return;
+  reminderKey = key;
+  alarmQueue = alarmQueue.then(async () => {
+    const notifications = plugin('LocalNotifications');
+    const { notifications: pending } = await notifications.getPending();
+    const old = pending.filter((n) => n.id >= 1000).map((n) => ({ id: n.id }));
+    if (old.length) await notifications.cancel({ notifications: old });
+    if (!list.length) return;
+    let permission = await notifications.checkPermissions();
+    if (permission.display.startsWith('prompt')) permission = await notifications.requestPermissions();
+    if (permission.display !== 'granted') return;
+    nativeAlertsAllowed = true;
+    await notifications.schedule({
+      notifications: list.map((r, i) => ({
+        id: 1000 + i, title: r.title, body: r.body, channelId: 'timers',
+        schedule: { at: new Date(r.at), allowWhileIdle: true },
+      })),
+    });
+  }).catch(() => { reminderKey = undefined; });
+}
+
 async function renderNativeAlertStatus() {
   const permission = await plugin('LocalNotifications').checkPermissions();
   nativeAlertsAllowed = permission.display === 'granted';

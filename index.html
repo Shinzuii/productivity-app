@@ -10,11 +10,15 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
   <!-- "defer" runs the script after the HTML has been read -->
+  <!-- Order matters: later files use things from earlier ones -->
+  <script src="storage.js" defer></script>
+  <script src="game.js" defer></script>
   <script src="progress.js" defer></script>
   <script src="alerts.js" defer></script>
   <script src="config.js" defer></script>
   <script src="cloud.js" defer></script>
   <script src="native.js" defer></script>
+  <script src="render.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -38,6 +42,11 @@
     <p id="notice" class="notice" role="alert" hidden></p>
     <!-- Screen readers read this aloud when its text changes -->
     <p id="status" class="toast" role="status"></p>
+
+    <div id="undo" class="undo" hidden>
+      <span id="undo-text"></span>
+      <button type="button" id="undo-button" class="primary">Undo</button>
+    </div>
 
     <section id="view-arena">
       <div id="rest" class="panel rest" hidden>
@@ -125,12 +134,22 @@
       <div class="panel">
         <h3>Alerts</h3>
         <label class="check"><input type="checkbox" id="sound-toggle"> Play a sound when a timer ends</label>
+        <label class="check"><input type="checkbox" id="reminder-toggle"> Remind me 1 day and 1 hour before a deadline</label>
         <div class="actions">
           <button type="button" id="sound-test">Test sound</button>
           <button type="button" id="notify-enable">Turn on notifications</button>
         </div>
         <p id="notify-status" class="hint"></p>
         <p class="hint" id="alert-hint">Alerts only work while the app is open in a tab or window.</p>
+      </div>
+      <div class="panel">
+        <h3>Timer lengths (minutes)</h3>
+        <label for="len-focus">Focus session</label>
+        <input id="len-focus" type="number" min="1" max="180" step="1" inputmode="numeric" data-length="focusMinutes">
+        <label for="len-strike">First strike</label>
+        <input id="len-strike" type="number" min="1" max="180" step="1" inputmode="numeric" data-length="strikeMinutes">
+        <label for="len-break">Break</label>
+        <input id="len-break" type="number" min="1" max="180" step="1" inputmode="numeric" data-length="breakMinutes">
       </div>
       <div class="panel">
         <h3>Backup</h3>

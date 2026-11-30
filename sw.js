@@ -1,7 +1,7 @@
 // Service worker: lets the installed app open without internet.
 // It only runs when the app is served over https (like GitHub Pages).
-const CACHE = 'bossfight-v5';
-const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'config.js', 'cloud.js', 'native.js', 'app.js',
+const CACHE = 'bossfight-v6';
+const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'config.js', 'cloud.js', 'native.js', 'storage.js', 'game.js', 'render.js', 'app.js',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {

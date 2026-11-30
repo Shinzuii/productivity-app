@@ -204,6 +204,7 @@ function applyCloudData(data) {
   saveState();
   render();
   scheduleAlarm();
+  scheduleReminders();
 }
 
 /* ---------- Talking to the database ---------- */

@@ -1,0 +1,22 @@
+{
+  "name": "boss-fight",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A to-do app where every deadline is a boss.",
+  "scripts": {
+    "copy": "node scripts/copy-web.js",
+    "sync": "npm run copy && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

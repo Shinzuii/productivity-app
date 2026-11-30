@@ -279,3 +279,9 @@ dialog .actions { margin-top: 0.75rem; }
 /* Smaller tabs so all three fit on one row on most phones */
 .tabs button { font-size: 0.875rem; padding-inline: 0.6rem; }
 .victory { background: rgb(0 0 0 / 0.8); }
+
+/* Keep content clear of the status bar and gesture area in the Android app */
+body {
+  padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}

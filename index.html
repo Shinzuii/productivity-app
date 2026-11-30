@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boss Fight</title>
   <meta name="theme-color" content="#12101f">
   <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,7 @@
   <script src="alerts.js" defer></script>
   <script src="config.js" defer></script>
   <script src="cloud.js" defer></script>
+  <script src="native.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -129,7 +130,7 @@
           <button type="button" id="notify-enable">Turn on notifications</button>
         </div>
         <p id="notify-status" class="hint"></p>
-        <p class="hint">Alerts only work while the app is open in a tab or window.</p>
+        <p class="hint" id="alert-hint">Alerts only work while the app is open in a tab or window.</p>
       </div>
       <div class="panel">
         <h3>Backup</h3>

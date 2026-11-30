@@ -592,6 +592,10 @@ function renderEstimateHint() {
 
 function renderSettings() {
   $('#sound-toggle').checked = state.settings.sound;
+  if (isNativeApp()) {
+    renderNativeAlertStatus().catch(() => {});
+    return;
+  }
   const supported = 'Notification' in window;
   const permission = supported ? Notification.permission : 'unsupported';
   $('#notify-enable').hidden = permission !== 'default';
@@ -666,13 +670,29 @@ function scheduleAlarm() {
   clearTimeout(alarm);
   const t = state.timer;
   let wait = null;
-  if (t && t.startedAt !== null) wait = t.durationMs - elapsedMs(t, Date.now());
-  else if (state.rest?.endsAt) wait = state.rest.endsAt - Date.now();
+  let title = '';
+  let body = '';
+  if (t && t.startedAt !== null) {
+    // The session ends early if the boss runs out of HP first
+    const boss = findBoss(t.bossId);
+    const sessionLeft = t.durationMs - elapsedMs(t, Date.now());
+    const bossLeft = workMsLeft(boss) - (elapsedMs(t, Date.now()) - t.creditedMs);
+    wait = Math.min(sessionLeft, bossLeft);
+    title = bossLeft <= sessionLeft ? 'HP is 0!' : 'Session complete!';
+    body = boss.name;
+  } else if (state.rest?.endsAt) {
+    wait = state.rest.endsAt - Date.now();
+    title = 'Break over!';
+    body = 'Ready for the next round?';
+  }
   if (wait !== null) alarm = setTimeout(tick, Math.max(0, wait) + 50);
+  setNativeAlarm(wait === null ? null : Date.now() + Math.max(1000, wait), title, body);
 }
 
 function alertUser(title, body) {
   announce(`${title} ${body}`);
+  // In the Android app the scheduled notification already makes the sound
+  if (isNativeApp() && nativeAlertsAllowed) return;
   if (state.settings.sound) playChime();
   showSystemNotification(title, body);
 }
@@ -820,6 +840,11 @@ function showView(name) {
 }
 
 function exportBackup() {
+  if (isNativeApp()) {
+    shareBackup(`bossfight-backup-${dayKey(Date.now())}.json`, JSON.stringify(state, null, 2))
+      .catch(() => announce('Backup was not shared.'));
+    return;
+  }
   const file = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
@@ -853,13 +878,17 @@ function bindSettings() {
   $('#sound-toggle').addEventListener('change', (event) => {
     state.settings.sound = event.target.checked;
     saveState();
+    scheduleAlarm();
   });
   $('#sound-test').addEventListener('click', () => {
     unlockAudio();
     setTimeout(playChime, 50);
   });
   $('#notify-enable').addEventListener('click', async () => {
-    try { await Notification.requestPermission(); } catch { /* ignore */ }
+    try {
+      if (isNativeApp()) await plugin('LocalNotifications').requestPermissions();
+      else await Notification.requestPermission();
+    } catch { /* ignore */ }
     renderSettings();
   });
   $('#export').addEventListener('click', exportBackup);
@@ -1027,11 +1056,12 @@ function init() {
   scheduleAlarm();
   setInterval(tick, 1000);
   initCloud();
+  initNative().catch(() => {});
 }
 
 // Offline support, registered first so it does not depend on the rest of
 // the app. Not available when opening the file directly.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 

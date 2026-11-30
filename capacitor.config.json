@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.shinzuii.bossfight",
+  "appName": "Boss Fight",
+  "webDir": "www",
+  "backgroundColor": "#12101f",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_sword",
+      "iconColor": "#FFD23F"
+    }
+  }
+}

@@ -59,6 +59,38 @@ The Client Secret belongs only in the Supabase dashboard. Never commit it or a s
 
 The running timer and break stay on each device. Bosses, trophies, XP and settings sync.
 
+## Android app
+
+The Android app is built with [Capacitor](https://capacitorjs.com). It carries its own copy of the web files and adds alerts that arrive when the app is closed. The website still needs no build step.
+
+### Get the APK
+
+1. Open the repository's **Actions** tab and the latest **Build Android APK** run.
+2. Download **boss-fight-apk** under **Artifacts**, then unzip it.
+3. Copy `app-debug.apk` to your phone, open it and allow the installation.
+
+This is a test build, not a Google Play release. If a newer APK will not install over the old one, uninstall first (sync or export your data before that).
+
+### Sign-in in the app
+
+In Supabase, open **Authentication → URL Configuration** and add this to **Redirect URLs**:
+
+```
+io.github.shinzuii.bossfight://auth
+```
+
+### Build it yourself
+
+Needs Node.js 22+, JDK 21 and Android Studio.
+
+```bash
+npm ci
+npm run sync        # copy web files into the Android project
+npx cap open android
+```
+
+After changing web files, run `npm run sync` again. Add any new web file to the list in `scripts/copy-web.js`.
+
 ## How to play
 
 1. Add a boss. If you already have one, press **+ New boss** first.
@@ -79,6 +111,8 @@ The timer keeps counting if you close the page, up to the end of the current ses
 | `alerts.js` | Sound and notifications |
 | `config.js`, `cloud.js` | Supabase settings, GitHub sign-in and sync |
 | `supabase/schema.sql` | Database table and access rules |
+| `native.js` | Android-only notifications, sign-in return and backup sharing |
+| `android/`, `capacitor.config.json`, `scripts/`, `package.json` | Android app |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline support and installing |
 
 ## Settings
@@ -102,4 +136,4 @@ Edit the constants at the top of `app.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and 
 ## Limitations
 
 - If two devices time the same boss before syncing, the larger amount of focus is kept for that boss, not the sum.
-- Alerts only work while the app is open. Some phones pause background pages, which can delay them.
+- On the website, alerts only work while it is open. The Android app also alerts when closed, though battery saver settings can delay it.

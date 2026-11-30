@@ -1,0 +1,51 @@
+name: Build Android APK
+
+# Runs on every push to main, or from the Actions tab ("Run workflow")
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'screenshots/**', 'supabase/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      CI_KEYSTORE: ${{ github.workspace }}/.ci/debug.keystore
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Reuse one test signing key, so a new APK can update the old one.
+      # GitHub deletes unused caches after about a week; then a new key is made.
+      - uses: actions/cache@v6
+        with:
+          path: .ci/debug.keystore
+          key: debug-keystore-v1
+      - name: Create test signing key if missing
+        run: |
+          mkdir -p .ci
+          test -f "$CI_KEYSTORE" || keytool -genkeypair -keystore "$CI_KEYSTORE" \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+
+      - run: npm ci
+      - run: npm run sync
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: android
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: boss-fight-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

@@ -14,7 +14,7 @@ const SYNC_EVERY_MS = 60 * 1000;
 
 const cloudConfigured = () => Boolean(SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY);
 // GitHub can only send you back to a web address, not to a file
-const cloudAvailable = () => cloudConfigured() && location.protocol.startsWith('http');
+const cloudAvailable = () => cloudConfigured() && (isNativeApp() || location.protocol.startsWith('http'));
 
 let cloudMessage = '';
 let syncing = false;
@@ -31,7 +31,7 @@ function writeJson(key, value) {
 const base64Url = (bytes) => btoa(String.fromCharCode(...bytes))
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-const appAddress = () => location.origin + location.pathname;
+const appAddress = () => (isNativeApp() ? APP_RETURN_ADDRESS : location.origin + location.pathname);
 
 // PKCE: we keep a random secret and send only its fingerprint.
 // A stolen sign-in code is useless without the secret.
@@ -45,7 +45,10 @@ async function signIn() {
     code_challenge: base64Url(new Uint8Array(hash)),
     code_challenge_method: 's256',
   });
-  location.assign(`${SUPABASE_URL}/auth/v1/authorize?${query}`);
+  const address = `${SUPABASE_URL}/auth/v1/authorize?${query}`;
+  // The app opens the phone's browser, so you never type a password inside the app
+  if (isNativeApp()) await plugin('Browser').open({ url: address });
+  else location.assign(address);
 }
 
 async function requestToken(grant, body) {
@@ -72,12 +75,12 @@ async function requestToken(grant, body) {
 }
 
 // Runs when GitHub sends you back with ?code=... in the address
-async function finishSignIn() {
-  const query = new URLSearchParams(location.search);
+async function finishSignIn(search = location.search) {
+  const query = new URLSearchParams(search);
   const code = query.get('code');
   const failed = query.get('error_description') || query.get('error');
   if (!code && !failed) return;
-  history.replaceState(null, '', appAddress());  // remove it from the address bar
+  if (!isNativeApp()) history.replaceState(null, '', appAddress());  // remove it from the address bar
   const verifier = localStorage.getItem(VERIFIER_KEY);
   localStorage.removeItem(VERIFIER_KEY);
   if (failed || !verifier) {
@@ -200,6 +203,7 @@ function applyCloudData(data) {
   }
   saveState();
   render();
+  scheduleAlarm();
 }
 
 /* ---------- Talking to the database ---------- */

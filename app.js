@@ -111,11 +111,14 @@ const totalFocusedMs = (boss) => boss.phases.reduce((sum, p) => sum + p.focusedM
 function bossStatus(boss, now) {
   if (hpLeft(boss) === 0) return 'defeated-pending';
   if (boss.deadline <= now) return 'overdue';
-  // "Days left" can be a fraction: 12 hours left = 0.5 days = 2 focus hours
-  const focusMsAvailable = ((boss.deadline - now) / DAY) * FOCUS_HOURS_PER_DAY * HOUR;
-  const workMsLeft = maxHp(boss) * MINUTE - currentPhase(boss).focusedMs;
-  return workMsLeft > focusMsAvailable ? 'danger' : 'normal';
+  return workMsLeft(boss) > focusMsAvailable(boss, now) ? 'danger' : 'normal';
 }
+
+const workMsLeft = (boss) => maxHp(boss) * MINUTE - currentPhase(boss).focusedMs;
+
+// "Days left" can be a fraction: 12 hours left = 0.5 days = 2 focus hours
+const focusMsAvailable = (boss, now) =>
+  (Math.max(0, boss.deadline - now) / DAY) * FOCUS_HOURS_PER_DAY * HOUR;
 
 const hoursToMinutes = (hours) => Math.max(1, Math.round(hours * 60));
 
@@ -230,7 +233,8 @@ function formatCountdown(ms) {
   const days = Math.floor(total / 86400);
   const hours = Math.floor((total % 86400) / 3600);
   const mins = Math.floor((total % 3600) / 60);
-  return `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(total % 60)}s`;
+  const clock = `${pad(hours)}h ${pad(mins)}m ${pad(total % 60)}s`;
+  return days > 0 ? `${days}d ${clock}` : clock;
 }
 
 function formatDuration(ms) {
@@ -273,13 +277,21 @@ function showNotice(message) {
   el.hidden = !message;
 }
 
+let toastTimeout = null;
+
+// A short pop-up message that clears itself
 function announce(message) {
   $('#status').textContent = message;
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => { $('#status').textContent = ''; }, 5000);
 }
 
 function createCard(boss) {
   const card = $('#boss-template').content.firstElementChild.cloneNode(true);
   card.dataset.id = boss.id;
+  // Labels follow the constants at the top of this file
+  card.querySelector('[data-action="start"]').textContent = `Start focus (${FOCUS_MINUTES} min)`;
+  card.querySelector('[data-action="strike"]').textContent = `First strike (${STRIKE_MINUTES} min)`;
   card.querySelector('.sprite').textContent = spriteFor(boss.id);
   card.addEventListener('animationend', () => card.classList.remove('hit'));
   return card;
@@ -295,7 +307,9 @@ function updateCard(card, boss, now) {
   const timer = state.timer && state.timer.bossId === boss.id ? state.timer : null;
 
   q('.boss-name').textContent = boss.name;
+  q('.due').textContent = `Due ${formatDate(boss.deadline)}`;
   q('.phase').textContent = boss.phases.length > 1 ? `Phase ${boss.phases.length}` : '';
+  q('.phase').hidden = boss.phases.length === 1;
 
   // Shake only when HP drops while the SAME phase is on screen
   const previous = Number(card.dataset.hp);
@@ -320,7 +334,7 @@ function updateCard(card, boss, now) {
 
   // Words and icons, so the state does not depend on color
   const labels = {
-    danger: '⚠️ DANGER: not enough focus time left',
+    danger: '⚠️ DANGER',
     overdue: '💀 OVERDUE',
     'defeated-pending': '🏁 HP 0: confirm your victory',
     normal: '',
@@ -331,35 +345,46 @@ function updateCard(card, boss, now) {
   q('.badge').textContent = labels[status];
   q('.badge').hidden = !labels[status];
 
-  q('.timer').hidden = !timer;
+  // Explain the danger with numbers, so you know how bad it is
+  q('.risk').hidden = status !== 'danger';
+  if (status === 'danger') {
+    q('.risk').textContent = `${formatDuration(workMsLeft(boss))} of work left, but only ` +
+      `${formatDuration(focusMsAvailable(boss, now))} of focus time at ${FOCUS_HOURS_PER_DAY}h a day.`;
+  }
+
+  q('.session').hidden = !timer;
   if (timer) {
-    const remaining = timer.durationMs - elapsedMs(timer, now);
+    const elapsed = elapsedMs(timer, now);
     const word = timer.startedAt === null ? '⏸ Paused' : '🗡️ Focusing';
-    q('.timer').textContent = `${word} ${formatClock(remaining)}`;
+    q('.timer').textContent = `${word} ${formatClock(timer.durationMs - elapsed)}`;
+    q('.session-fill').style.width = `${(elapsed / timer.durationMs) * 100}%`;
   }
 
   const done = hp === 0;
+  const busy = Boolean(state.timer) && !timer;  // another boss has the timer
   const button = (name) => q(`[data-action="${name}"]`);
-  button('start').hidden = Boolean(timer) || done;
-  button('strike').hidden = Boolean(timer) || done;
+  button('start').hidden = Boolean(timer) || busy || done;
+  button('strike').hidden = Boolean(timer) || busy || done;
   button('pause').hidden = !timer;
   button('stop').hidden = !timer;
   button('confirm').hidden = !done;
   button('finish').hidden = done;
   button('pause').textContent = timer && timer.startedAt === null ? 'Resume' : 'Pause';
 
-  const busy = Boolean(state.timer) && !timer;  // another boss has the timer
-  for (const name of ['start', 'strike']) {
-    button(name).disabled = busy;
-  }
   q('.busy-note').hidden = !busy || done;
+  if (busy) {
+    q('.busy-note').textContent = `🔒 Timer is running on "${findBoss(state.timer.bossId).name}".`;
+  }
 }
+
+const isFighting = (boss) => Number(state.timer?.bossId === boss.id);
 
 function renderArena(now) {
   const list = $('#boss-list');
   const active = state.bosses
     .filter((b) => b.defeatedAt === null)
-    .sort((a, b) => a.deadline - b.deadline);
+    // The boss you are fighting goes first, then the nearest deadline
+    .sort((a, b) => isFighting(b) - isFighting(a) || a.deadline - b.deadline);
 
   for (const [id, card] of cards) {
     if (!active.some((b) => b.id === id)) { card.remove(); cards.delete(id); }
@@ -373,7 +398,13 @@ function renderArena(now) {
     if (list.children[index] !== card) list.insertBefore(card, list.children[index] || null);
   });
 
-  $('#empty').hidden = active.length > 0;
+  // With no bosses the form is always open; otherwise the button toggles it
+  const none = active.length === 0;
+  $('#empty').hidden = !none;
+  $('#new-boss').hidden = none;
+  $('#add-cancel').hidden = none;
+  $('#add-form').hidden = !none && !formOpen;
+  $('#new-boss').setAttribute('aria-expanded', String(formOpen));
 }
 
 function renderTrophies() {
@@ -429,6 +460,24 @@ function renderTitle() {
    ========================================================= */
 let editingId = null;
 let defeatId = null;
+let formOpen = false;
+
+function setFormOpen(open) {
+  formOpen = open;
+  renderArena(Date.now());
+}
+
+function closeAddForm() {
+  $('#add-form').reset();
+  clearErrors($('#add-form'));
+  setFormOpen(false);
+  if (!$('#new-boss').hidden) $('#new-boss').focus();
+}
+
+function clearErrors(form) {
+  form.querySelector('.error').textContent = '';
+  for (const input of form.querySelectorAll('input')) input.removeAttribute('aria-invalid');
+}
 
 function commit() {
   saveState();
@@ -475,7 +524,7 @@ function openEdit(boss) {
   form.elements.name.value = boss.name;
   form.elements.hours.value = Number((maxHp(boss) / 60).toFixed(4));
   form.elements.deadline.value = toInputValue(boss.deadline);
-  form.querySelector('.error').textContent = '';
+  clearErrors(form);
   $('#edit-dialog').showModal();
 }
 
@@ -489,12 +538,18 @@ function readBossForm(form, oldDeadline = null) {
   const deadline = unchanged ? oldDeadline : new Date(deadlineText).getTime();
 
   let error = '';
-  if (!name) error = 'Please enter a task name.';
-  else if (checkHours(hoursText)) error = checkHours(hoursText);
-  else if (!Number.isFinite(deadline)) error = 'Please choose a deadline date and time.';
-  else if (!unchanged && deadline <= Date.now()) error = 'The deadline must be in the future.';
+  let field = null;  // which input is wrong
+  if (!name) [error, field] = ['Please enter a task name.', 'name'];
+  else if (checkHours(hoursText)) [error, field] = [checkHours(hoursText), 'hours'];
+  else if (!Number.isFinite(deadline)) [error, field] = ['Please choose a deadline date and time.', 'deadline'];
+  else if (!unchanged && deadline <= Date.now()) [error, field] = ['The deadline must be in the future.', 'deadline'];
 
+  clearErrors(form);
   form.querySelector('.error').textContent = error;
+  if (field) {
+    form.elements[field].setAttribute('aria-invalid', 'true');
+    form.elements[field].focus();
+  }
   return error ? null : { name, minutes: hoursToMinutes(Number(hoursText)), deadline };
 }
 
@@ -545,9 +600,8 @@ function keepFocus(id) {
   const el = document.activeElement;
   if (el && el !== document.body && el.isConnected && !el.closest('[hidden]') && !el.disabled) return;
   const card = cards.get(id);
-  const next = card
-    ? card.querySelector('button:not([hidden]):not([disabled])')
-    : $('#tab-arena');
+  const buttons = card ? [...card.querySelectorAll('.main-actions button, .card-foot > button')] : [];
+  const next = buttons.find((b) => !b.hidden) || card?.querySelector('summary') || $('#tab-arena');
   next.focus();
 }
 
@@ -567,10 +621,34 @@ function bindEvents() {
     const data = readBossForm(event.target);
     if (!data) return;
     addBoss(data.name, data.minutes, data.deadline);
+    const id = state.bosses[state.bosses.length - 1].id;
     event.target.reset();
+    formOpen = false;
     commit();
     announce(`Boss "${data.name}" has appeared!`);
-    $('#add-name').focus();
+    keepFocus(id);
+  });
+
+  $('#new-boss').addEventListener('click', () => {
+    setFormOpen(!formOpen);
+    if (formOpen) $('#add-name').focus();
+  });
+  $('#add-cancel').addEventListener('click', closeAddForm);
+  $('#add-form').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('#add-cancel').hidden) closeAddForm();
+  });
+
+  // Quick-pick buttons just fill in the inputs, which you can still edit
+  $('#add-form').addEventListener('click', (event) => {
+    const { hours, days } = event.target.dataset;
+    const form = $('#add-form');
+    if (hours) form.elements.hours.value = hours;
+    if (days) {
+      const date = new Date();
+      date.setDate(date.getDate() + Number(days));
+      date.setHours(23, 59, 0, 0);
+      form.elements.deadline.value = toInputValue(date.getTime());
+    }
   });
 
   // One listener handles the buttons on every card ("event delegation")

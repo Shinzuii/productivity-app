@@ -11,7 +11,10 @@
   --danger-bg: #3a1420;
   --overdue-bg: #26232b;
   color-scheme: dark;
+  accent-color: var(--accent);
 }
+
+::selection { background: var(--accent); color: #1a1400; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -26,6 +29,7 @@ body {
 
 /* Mobile first: these are the phone styles */
 .top, main { max-width: 62rem; margin: 0 auto; padding: 1rem; }
+.top { padding-bottom: 0; }
 .top { text-align: center; }
 .top p { color: var(--muted); }
 
@@ -36,7 +40,7 @@ h1 {
   text-shadow: 3px 3px 0 #7a2d8f;
 }
 h2 { font-size: 1.2rem; margin: 1rem 0 0.75rem; color: var(--accent); }
-h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+h3 { font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
 
 .tabs { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
 /* The pressed tab gets an arrow too, not only a color */
@@ -44,13 +48,13 @@ h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
 .tabs [aria-pressed="true"]::before { content: "▶ "; }
 
 /* "Pixel" boxes: square corners and a hard shadow */
-.panel, .card, dialog {
+.panel, .card, dialog, .toast {
   background: var(--panel);
   border: 3px solid var(--line);
   box-shadow: 5px 5px 0 #000;
   padding: 1rem;
 }
-.panel h2 { margin-top: 0; }
+.panel { max-width: 36rem; margin: 0 auto 1.5rem; }
 
 label { display: block; margin: 0.75rem 0 0.25rem; }
 
@@ -62,7 +66,9 @@ input {
   color: var(--text);
   background: var(--bg);
   border: 2px solid var(--line);
+  caret-color: var(--accent);
 }
+input[aria-invalid="true"] { border: 2px dashed var(--danger); }
 
 button {
   min-height: 2.75rem;      /* easy to tap */
@@ -76,34 +82,64 @@ button {
   cursor: pointer;
 }
 button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: none; }
-button:disabled { cursor: not-allowed; opacity: 0.55; border-style: dashed; }
+button:hover { filter: brightness(1.15); }
 button.primary { background: var(--accent); color: #1a1400; border-color: var(--accent); }
 button.danger-btn { background: transparent; border-color: var(--danger); }
 
 :focus-visible { outline: 3px solid #5ce1ff; outline-offset: 3px; }
 
-#add-form > button { margin-top: 0.5rem; width: 100%; }
+button.quiet, summary { background: transparent; border: 0; box-shadow: none; color: var(--muted); }
 .error { color: #ffb3ba; margin: 0.5rem 0; font-weight: bold; }
+.error:empty { margin: 0; }
+#add-form > .actions { margin-top: 1rem; }
+#add-form > .actions .primary { flex: 1; }
 .error:not(:empty)::before { content: "✖ "; }
 .notice { border: 3px dashed var(--danger); padding: 0.75rem; margin-bottom: 1rem; }
-.status:not(:empty) { border-left: 6px solid var(--accent); padding: 0.5rem 0.75rem; margin-bottom: 1rem; }
 
-.empty { text-align: center; }
+/* Pop-up message at the bottom of the screen. It never blocks taps. */
+.toast {
+  position: fixed;
+  z-index: 1;
+  bottom: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  width: min(30rem, calc(100% - 2rem));
+  border-color: var(--accent);
+  pointer-events: none;
+}
+.toast:empty { opacity: 0; }
+
+.toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.toolbar h2 { margin: 0; }
+
+.chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+.chips button { font-weight: normal; border-color: var(--line); box-shadow: none; background: transparent; }
+@media (min-width: 30rem) { .chips { grid-template-columns: repeat(4, 1fr); } }
+
+.empty { text-align: center; margin-bottom: 1.25rem; text-wrap: balance; }
 .art { font-size: 2.5rem; }
 
-.cards { list-style: none; display: grid; gap: 1.25rem; padding-bottom: 1rem; }
+.cards { list-style: none; display: grid; gap: 1.25rem; padding-bottom: 6rem; align-items: start; }
 
-.card { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.due { color: var(--muted); font-size: 0.875rem; }
 .card-head { display: flex; gap: 0.75rem; align-items: center; }
 .card-head > div { min-width: 0; }
 .sprite { font-size: 2.5rem; }
 .phase { color: var(--accent); }
 
-.card.is-active { border-color: var(--accent); }
+/* The fight in progress spans the full width */
+.card.is-active { border-color: var(--accent); grid-column: 1 / -1; }
 /* Danger and overdue differ by border pattern and label, not just color */
 .card.is-danger { background: var(--danger-bg); border-color: var(--danger); }
 .card.is-overdue { background: var(--overdue-bg); border: 3px dashed var(--danger); }
-.badge { font-weight: bold; border: 2px solid currentColor; padding: 0.25rem 0.5rem; }
+.badge { align-self: start; font-weight: bold; border: 2px solid currentColor; padding: 0.15rem 0.5rem; }
+
+.stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-bottom: -0.4rem; }
+.hp-text { font-weight: bold; }
+.countdown { color: var(--muted); }
+/* Equal-width digits stop the numbers jiggling every second */
+.stats, .timer, .risk, .trophy dd { font-variant-numeric: tabular-nums; }
 
 .hp-bar { height: 1.4rem; background: #000; border: 2px solid var(--text); padding: 2px; }
 .hp-fill {
@@ -116,12 +152,30 @@ button.danger-btn { background: transparent; border-color: var(--danger); }
   background: repeating-linear-gradient(45deg, var(--danger) 0 8px, #a82f40 8px 14px);
 }
 
-.hp-text { font-weight: bold; }
-.countdown { color: var(--muted); }
-.timer { font-size: 1.4rem; font-weight: bold; color: var(--accent); }
+.session { text-align: center; }
+.timer { font-size: 2rem; font-weight: bold; color: var(--accent); }
+.session-bar { height: 0.5rem; background: #000; margin-top: 0.25rem; }
+.session-fill { height: 100%; background: var(--accent); }
+.busy-note { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
 
-.busy-note { color: var(--muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* Main buttons share the full width, so they are easy to tap */
+.main-actions button { flex: 1 1 10rem; }
+
+.card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 0.5rem;
+  border-top: 2px solid var(--line);
+  padding-top: 0.5rem;
+}
+.card-foot .quiet { padding-inline: 0; }
+summary { min-height: 2.75rem; padding-block: 0.6rem; cursor: pointer; text-align: right; }
+summary:hover, .quiet:hover { color: var(--text); }
+.more[open] { flex-basis: 100%; }
+.more .actions { justify-content: flex-end; }
 
 .trophy dl { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; }
 .trophy dt { color: var(--muted); }

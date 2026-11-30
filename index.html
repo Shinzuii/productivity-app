@@ -21,31 +21,50 @@
   <main>
     <p id="notice" class="notice" role="alert" hidden></p>
     <!-- Screen readers read this aloud when its text changes -->
-    <p id="status" class="status" role="status"></p>
+    <p id="status" class="toast" role="status"></p>
 
     <section id="view-arena">
-      <form id="add-form" class="panel" novalidate>
-        <h2>Summon a boss</h2>
+      <div class="toolbar">
+        <h2>Arena</h2>
+        <button type="button" id="new-boss" class="primary" aria-expanded="false" aria-controls="add-form">+ New boss</button>
+      </div>
+
+      <div id="empty" class="empty" hidden>
+        <p class="art" aria-hidden="true">🏰 🗡️ 🐉</p>
+        <p><strong>The arena is quiet.</strong></p>
+        <p>Summon a boss below, then press <em>First strike</em> for an easy 5-minute start.</p>
+      </div>
+
+      <form id="add-form" class="panel" novalidate hidden>
+        <h3>Summon a boss</h3>
         <label for="add-name">Task name</label>
         <input id="add-name" name="name" maxlength="80" autocomplete="off" required>
 
         <label for="add-hours">Estimated hours</label>
         <input id="add-hours" name="hours" type="number" step="any" min="0" inputmode="decimal" required>
+        <div class="chips" role="group" aria-label="Quick estimates">
+          <button type="button" data-hours="0.5">30 min</button>
+          <button type="button" data-hours="1">1 hour</button>
+          <button type="button" data-hours="2">2 hours</button>
+          <button type="button" data-hours="4">4 hours</button>
+        </div>
 
         <label for="add-deadline">Deadline (date and time)</label>
         <input id="add-deadline" name="deadline" type="datetime-local" required>
+        <div class="chips" role="group" aria-label="Quick deadlines, all at 11:59 PM">
+          <button type="button" data-days="0">Tonight</button>
+          <button type="button" data-days="1">Tomorrow</button>
+          <button type="button" data-days="3">In 3 days</button>
+          <button type="button" data-days="7">In a week</button>
+        </div>
 
         <p class="error" role="alert"></p>
-        <button type="submit" class="primary">Add boss</button>
+        <div class="actions">
+          <button type="submit" class="primary">Add boss</button>
+          <button type="button" id="add-cancel">Cancel</button>
+        </div>
       </form>
 
-      <h2>Arena</h2>
-      <div id="empty" class="panel empty" hidden>
-        <p class="art" aria-hidden="true">🏰 🗡️ 🐉</p>
-        <p><strong>The arena is quiet.</strong></p>
-        <p>Add a task with a deadline above to summon your first boss.
-           Then press <em>First strike</em> for an easy 5-minute start.</p>
-      </div>
       <ul id="boss-list" class="cards"></ul>
     </section>
 
@@ -66,26 +85,40 @@
         <span class="sprite" aria-hidden="true"></span>
         <div>
           <h3 class="boss-name"></h3>
+          <p class="due"></p>
           <p class="phase"></p>
         </div>
       </div>
       <p class="badge" hidden></p>
+      <p class="risk" hidden></p>
+      <div class="stats">
+        <p class="hp-text"></p>
+        <p class="countdown"></p>
+      </div>
       <div class="hp-bar" role="progressbar" aria-valuemin="0">
         <div class="hp-fill"></div>
       </div>
-      <p class="hp-text"></p>
-      <p class="countdown"></p>
-      <p class="timer" hidden></p>
-      <p class="busy-note" hidden>🔒 Another boss has the timer. Stop it to start here.</p>
-      <div class="actions">
-        <button type="button" data-action="start" class="primary">Start focus</button>
+      <div class="session" hidden>
+        <p class="timer"></p>
+        <div class="session-bar" aria-hidden="true"><div class="session-fill"></div></div>
+      </div>
+      <p class="busy-note" hidden></p>
+      <div class="actions main-actions">
+        <button type="button" data-action="start" class="primary">Start focus (25 min)</button>
         <button type="button" data-action="strike">First strike (5 min)</button>
         <button type="button" data-action="pause" class="primary">Pause</button>
         <button type="button" data-action="stop">Stop</button>
         <button type="button" data-action="confirm" class="primary">Confirm victory</button>
-        <button type="button" data-action="finish">Finish early</button>
-        <button type="button" data-action="edit">Edit</button>
-        <button type="button" data-action="delete" class="danger-btn">Delete</button>
+      </div>
+      <div class="card-foot">
+        <button type="button" data-action="finish" class="quiet">✔ Finish early</button>
+        <details class="more">
+          <summary>Edit or delete</summary>
+          <div class="actions">
+            <button type="button" data-action="edit">Edit</button>
+            <button type="button" data-action="delete" class="danger-btn">Delete</button>
+          </div>
+        </details>
       </div>
     </li>
   </template>

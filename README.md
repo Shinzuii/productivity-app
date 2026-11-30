@@ -23,6 +23,7 @@ Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build ste
 - **Estimate learning:** after 3 fully timed victories, shows how your tasks compare with your guesses.
 - **Backup:** export and import your data as a JSON file.
 - **Offline and installable** when served over HTTPS.
+- **Optional accounts:** sign in with GitHub to sync between devices (needs the setup below).
 
 ## Run it
 
@@ -42,6 +43,22 @@ No installation or server is needed. Offline support and installing need the app
 
 After a few minutes the app is at https://shinzuii.github.io/productivity-app/. Data saved there is separate from data saved when opening the file directly, so use export and import to move it.
 
+## Set up accounts and sync (optional)
+
+1. Turn on GitHub Pages (above).
+2. Create a project at [supabase.com](https://supabase.com/dashboard).
+3. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
+4. On GitHub, open **Settings → Developer settings → OAuth Apps → New OAuth App**.
+   - Homepage URL: `https://shinzuii.github.io/productivity-app/`
+   - Authorization callback URL: `https://YOUR-REF.supabase.co/auth/v1/callback`
+5. In Supabase, open **Authentication → Sign In / Providers → GitHub**, enable it, and paste the Client ID and Client Secret.
+6. In **Authentication → URL Configuration**, set the Site URL and add a redirect URL, both `https://shinzuii.github.io/productivity-app/`.
+7. Put the project URL and **publishable** key in `config.js`, then push.
+
+The Client Secret belongs only in the Supabase dashboard. Never commit it or a secret key.
+
+The running timer and break stay on each device. Bosses, trophies, XP and settings sync.
+
 ## How to play
 
 1. Add a boss. If you already have one, press **+ New boss** first.
@@ -60,6 +77,8 @@ The timer keeps counting if you close the page, up to the end of the current ses
 | `app.js` | Constants, storage, game rules, timer, rendering and events |
 | `progress.js` | XP, streaks, tiers, estimate learning and daily plan |
 | `alerts.js` | Sound and notifications |
+| `config.js`, `cloud.js` | Supabase settings, GitHub sign-in and sync |
+| `supabase/schema.sql` | Database table and access rules |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline support and installing |
 
 ## Settings
@@ -77,10 +96,10 @@ Edit the constants at the top of `app.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and 
 ## How it works
 
 - **Timer:** it stores timestamps instead of counting ticks, so it stays accurate in background tabs and survives a refresh.
-- **Saving:** data is kept in your browser's `localStorage` under `bossfight.v1`. It does not sync between browsers or devices, and clearing site data erases it.
+- **Saving:** data is kept in your browser's `localStorage` under `bossfight.v1`. Without accounts it does not sync between devices, and clearing site data erases it.
 - **Damaged data:** the app shows a warning instead of crashing, and attempts to save a backup under `bossfight.backup`.
 
 ## Limitations
 
-- No accounts or sync: each browser keeps its own data.
+- If two devices time the same boss before syncing, the larger amount of focus is kept for that boss, not the sum.
 - Alerts only work while the app is open. Some phones pause background pages, which can delay them.

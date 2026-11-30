@@ -1,7 +1,7 @@
 // Service worker: lets the installed app open without internet.
 // It only runs when the app is served over https (like GitHub Pages).
-const CACHE = 'bossfight-v1';
-const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'app.js',
+const CACHE = 'bossfight-v2';
+const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'config.js', 'cloud.js', 'app.js',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -20,7 +20,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        if (response.ok) {
+        // Do not keep addresses with ?code=... from signing in
+        if (response.ok && !new URL(request.url).search) {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put(request, copy));
         }

@@ -12,6 +12,8 @@
   <!-- "defer" runs the script after the HTML has been read -->
   <script src="progress.js" defer></script>
   <script src="alerts.js" defer></script>
+  <script src="config.js" defer></script>
+  <script src="cloud.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -110,6 +112,16 @@
     <section id="view-settings" hidden>
       <h2>Settings</h2>
       <div class="panel">
+        <h3>Account and sync</h3>
+        <p id="account-text"></p>
+        <div class="actions">
+          <button type="button" id="sign-in" class="primary" hidden>Sign in with GitHub</button>
+          <button type="button" id="sync-now" hidden>Sync now</button>
+          <button type="button" id="sign-out" hidden>Sign out</button>
+        </div>
+        <p id="sync-status" class="hint" role="status"></p>
+      </div>
+      <div class="panel">
         <h3>Alerts</h3>
         <label class="check"><input type="checkbox" id="sound-toggle"> Play a sound when a timer ends</label>
         <div class="actions">
@@ -121,7 +133,7 @@
       </div>
       <div class="panel">
         <h3>Backup</h3>
-        <p>Your data is saved only in this browser. Export a copy to keep it safe or move it to another device.</p>
+        <p>Export a copy of your data to keep it safe or move it to another device.</p>
         <div class="actions">
           <button type="button" id="export" class="primary">Export backup</button>
           <button type="button" id="import">Import backup</button>

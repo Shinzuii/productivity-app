@@ -656,6 +656,7 @@ function commit() {
   saveState();
   render();
   scheduleAlarm();
+  scheduleSync();
 }
 
 // A one-off timeout for the exact end time. Background tabs can delay
@@ -1025,6 +1026,7 @@ function init() {
   tick();  // counts any time that passed while the page was closed
   scheduleAlarm();
   setInterval(tick, 1000);
+  initCloud();
   // Offline support. Not available when opening the file directly.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

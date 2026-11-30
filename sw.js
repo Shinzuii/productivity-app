@@ -1,6 +1,6 @@
 // Service worker: lets the installed app open without internet.
 // It only runs when the app is served over https (like GitHub Pages).
-const CACHE = 'bossfight-v3';
+const CACHE = 'bossfight-v4';
 const FILES = ['./', 'index.html', 'style.css', 'progress.js', 'alerts.js', 'config.js', 'cloud.js', 'app.js',
                'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 

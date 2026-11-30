@@ -1027,10 +1027,12 @@ function init() {
   scheduleAlarm();
   setInterval(tick, 1000);
   initCloud();
-  // Offline support. Not available when opening the file directly.
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
+}
+
+// Offline support, registered first so it does not depend on the rest of
+// the app. Not available when opening the file directly.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 init();

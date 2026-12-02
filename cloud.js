@@ -126,6 +126,35 @@ async function signOut() {
   renderAccount();
 }
 
+async function deleteAccount() {
+  if (!confirm('Delete your account and all synced data? This cannot be undone.\n\n' +
+      'Bosses on this device stay here.')) return;
+  clearTimeout(syncTimeout);
+  syncing = true;                 // no uploads while deleting
+  try {
+    const session = await freshSession();
+    if (!session) return;
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_account`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${session.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!response.ok) throw new Error(`Server error ${response.status}`);
+    localStorage.removeItem(AUTH_KEY);
+    localStorage.removeItem(SYNC_KEY);
+    cloudMessage = 'Account deleted.';
+  } catch {
+    cloudMessage = '✖ Could not delete the account. Nothing was changed.';
+  } finally {
+    syncing = false;
+    renderAccount();
+  }
+}
+
 /* ---------- Merging two copies ---------- */
 // Same text for the same data, whatever order the keys are in
 function canonical(value) {
@@ -298,6 +327,7 @@ function renderAccount() {
   $('#sign-in').hidden = !available || Boolean(session);
   $('#sync-now').hidden = !available || !session;
   $('#sign-out').hidden = !available || !session;
+  $('#delete-account').hidden = !available || !session;
   let text = session ? `Signed in as ${session.name}.` : 'Sign in to share your bosses between devices.';
   if (!cloudConfigured()) text = 'Accounts are not set up yet. See the README.';
   else if (!available) text = 'Sign-in works on the published website, not when opening the file directly.';
@@ -308,6 +338,7 @@ function renderAccount() {
 async function initCloud() {
   $('#sign-in').addEventListener('click', () => signIn().catch(() => announce('Could not start sign-in.')));
   $('#sign-out').addEventListener('click', signOut);
+  $('#delete-account').addEventListener('click', deleteAccount);
   $('#sync-now').addEventListener('click', syncNow);
   renderAccount();
   if (!cloudAvailable()) return;

@@ -402,6 +402,7 @@ function render() {
   renderTrophies();
   renderStats();
   renderThemes();
+  updateWidget();
   renderLearning();
   renderSettings();
 }

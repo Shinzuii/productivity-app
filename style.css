@@ -323,3 +323,9 @@ body[data-theme="forest"] { --bg: #0d1a14; --panel: #16291f; --text: #effaf2; --
 body[data-theme="ember"] { --bg: #1c100e; --panel: #2c1a16; --text: #fff3ee; --muted: #d9b6aa; --line: #a8634f; --accent: #ffa03f; }
 body[data-theme="ice"] { --bg: #0c1622; --panel: #142435; --text: #eef7ff; --muted: #a9c3da; --line: #4f7da8; --accent: #6fe3ff; }
 body { background: var(--bg); color: var(--text); }
+
+a { color: var(--accent); }
+.legal { max-width: 38rem; font-family: system-ui, sans-serif; }
+.legal h1, .legal h2 { margin-block: 1rem 0.5rem; }
+.legal p, .legal ul { margin-bottom: 0.75rem; }
+.legal ul { padding-left: 1.25rem; }

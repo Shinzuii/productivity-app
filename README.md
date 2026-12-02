@@ -23,6 +23,11 @@ Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build ste
 - **Estimate learning:** after 3 fully timed victories, shows how your tasks compare with your guesses.
 - **Backup:** export and import your data as a JSON file.
 - **Offline and installable** when served over HTTPS.
+- **Deadline reminders** 1 day and 1 hour before.
+- **Your own timer lengths**, and **undo** after deleting.
+- **Subtasks**, **weekly repeating** tasks and **subject** filters.
+- **Weekly stats**, achievements, and themes unlocked by level.
+- **Android extras:** Pause/Stop buttons in the notification and a "Next boss" home screen widget.
 - **Optional accounts:** sign in with GitHub to sync between devices (needs the setup below).
 
 ## Run it
@@ -91,6 +96,16 @@ npx cap open android
 
 After changing web files, run `npm run sync` again. Add any new web file to the list in `scripts/copy-web.js`.
 
+To enable **Delete account**, also run [`supabase/delete_account.sql`](supabase/delete_account.sql) once. See [the privacy note](privacy.html).
+
+## Tests
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+```
+
 ## How to play
 
 1. Add a boss. If you already have one, press **+ New boss** first.
@@ -106,18 +121,21 @@ The timer keeps counting if you close the page, up to the end of the current ses
 | --- | --- |
 | `index.html` | Page structure, forms, card template and dialogs |
 | `style.css` | Retro theme, responsive layout and animations |
-| `app.js` | Constants, storage, game rules, timer, rendering and events |
+| `app.js` | Events and startup |
 | `progress.js` | XP, streaks, tiers, estimate learning and daily plan |
 | `alerts.js` | Sound and notifications |
 | `config.js`, `cloud.js` | Supabase settings, GitHub sign-in and sync |
 | `supabase/schema.sql` | Database table and access rules |
+| `storage.js`, `game.js`, `render.js` | Saving, game rules and timer, drawing the page |
+| `extras.js` | Subtasks, repeats, stats, achievements, themes |
+| `tests/` | Browser tests |
 | `native.js` | Android-only notifications, sign-in return and backup sharing |
 | `android/`, `capacitor.config.json`, `scripts/`, `package.json` | Android app |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline support and installing |
 
 ## Settings
 
-Edit the constants at the top of `app.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and `MIN_TROPHIES_TO_LEARN` are in `progress.js`):
+Timer lengths are in the app's Settings. Other constants are at the top of `storage.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and `MIN_TROPHIES_TO_LEARN` are in `progress.js`):
 
 | Constant | Default | Meaning |
 | --- | --- | --- |

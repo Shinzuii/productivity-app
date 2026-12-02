@@ -82,6 +82,7 @@ function scheduleAlarm() {
     body = 'Ready for the next round?';
   }
   if (wait !== null) alarm = setTimeout(tick, Math.max(0, wait) + 50);
+  setNativeTimerControls();
   setNativeAlarm(wait === null ? null : Date.now() + Math.max(1000, wait), title, body);
 }
 
@@ -112,6 +113,7 @@ function tick() {
       renderArena(Date.now());
       openDefeat(boss.id);
     }
+    if (result) setNativeTimerControls();
     renderArena(Date.now());
     if (result && hadFocus && !$('dialog[open]')) keepFocus(boss.id);
   }

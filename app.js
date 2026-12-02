@@ -283,24 +283,43 @@ function exportBackup() {
   announce('Backup exported.');
 }
 
-async function importBackup(file) {
-  let parsed = null;
-  try {
-    parsed = parseData(await file.text());
-  } catch { /* unreadable file */ }
+// Shared by "Import backup" (a file) and "Restore saved copy" (kept by the app)
+function replaceWithBackup(text, done) {
+  const parsed = parseData(text);
   if (!parsed) {
-    announce('That file is not a Boss Fight backup. Nothing was changed.');
+    announce('That is not a Boss Fight backup. Nothing was changed.');
     return;
   }
   const count = parsed.state.bosses.length;
   const note = parsed.skipped ? ` ${parsed.skipped} damaged entries will be skipped.` : '';
   if (!confirm(`Replace everything here with the backup (${count} bosses and trophies)?${note}`)) return;
-  backUp(JSON.stringify(state));
+  // Keep what is here now, so this can be undone with "Restore saved copy"
+  if (!(state.bosses.length === 0 && state.xpMs === 0)) backUp(JSON.stringify(state));
   state = parsed.state;
   state.timer = null;  // an old running timer should not deal damage now
   state.rest = null;
   commit();
-  announce('Backup imported.');
+  announce(done);
+}
+
+async function importBackup(file) {
+  let text = null;
+  try { text = await file.text(); } catch { /* unreadable file */ }
+  if (text === null) {
+    announce('That file could not be read. Nothing was changed.');
+    return;
+  }
+  replaceWithBackup(text, 'Backup imported.');
+}
+
+function restoreSavedCopy() {
+  const text = savedCopy();
+  if (text === null) {
+    announce('There is no saved copy.');
+    return;
+  }
+  replaceWithBackup(text, 'Saved copy restored.');
+  renderSettings();
 }
 
 function bindSettings() {
@@ -339,6 +358,7 @@ function bindSettings() {
   });
   $('#export').addEventListener('click', exportBackup);
   $('#import').addEventListener('click', () => $('#import-file').click());
+  $('#restore-backup').addEventListener('click', restoreSavedCopy);
   $('#import-file').addEventListener('change', (event) => {
     const [file] = event.target.files;
     event.target.value = '';  // lets you choose the same file again

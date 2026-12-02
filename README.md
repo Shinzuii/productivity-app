@@ -185,8 +185,8 @@ Timer lengths are changed in the app's Settings. The values below are defaults o
 
 - **Timer:** the app stores start times and computes elapsed time, so it does not depend on counting ticks.
 - **Storage:** data is kept in the browser's `localStorage` under `bossfight.v1`. Clearing site data erases it.
-- **Damaged data:** if saved data cannot be read, the app shows a warning and starts fresh. It first tries to keep a copy under `bossfight.backup`.
-- **Sync:** the app merges changes from each device against the last synced version. Bosses edited on only one device keep that edit. If both devices change the same boss, the version with more focus time is kept for its HP, and other conflicting fields keep this device's value.
+- **Damaged data:** if saved data cannot be read, the app shows a warning and starts fresh. It first tries to keep a copy under `bossfight.backup`, and Settings then shows **Restore saved copy** to bring it back. Importing a backup keeps your previous data there the same way.
+- **Sync:** the app merges changes from each device against the last synced version. Bosses edited on only one device keep that edit. If both devices change the same boss, the focus time each device gained is added together, and other conflicting fields keep this device's value. A weekly repeat defeated on two devices makes one next-week copy, not two.
 
 ## Limitations
 

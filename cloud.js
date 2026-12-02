@@ -176,6 +176,29 @@ const cloudCopy = (s) => ({
 
 const phaseFocus = (phases) => phases.reduce((sum, p) => sum + p.focusedMs, 0);
 
+// Both devices changed the phases. When the phase lists line up with the
+// last synced copy, ADD the focus each device gained (like XP), so work on
+// two devices is not lost. Otherwise keep the copy with more work.
+function mergePhases(base, mine, theirs) {
+  const aligned = base && base.length === mine.length && base.length === theirs.length;
+  if (!aligned) return phaseFocus(theirs) > phaseFocus(mine) ? theirs : mine;
+  return mine.map((m, i) => {
+    const [o, t] = [base[i], theirs[i]];
+    const estimate = same(m.estimatedMinutes, o.estimatedMinutes) ? t.estimatedMinutes : m.estimatedMinutes;
+    const gained = (m.focusedMs - o.focusedMs) + (t.focusedMs - o.focusedMs);
+    const focusedMs = Math.min(estimate * 60000, Math.max(0, o.focusedMs + gained));
+    return { ...m, estimatedMinutes: estimate, focusedMs };
+  });
+}
+
+// "Focus today" per boss: same day adds up, otherwise the newer day wins
+function mergeToday(base, mine, theirs) {
+  if (!mine || !theirs) return mine || theirs;
+  if (mine.date !== theirs.date) return mine.date > theirs.date ? mine : theirs;
+  const before = base && base.date === mine.date ? base.ms : 0;
+  return { date: mine.date, ms: Math.max(0, mine.ms + theirs.ms - before) };
+}
+
 // "base" is what both sides had after the last sync. Comparing with it
 // tells us which side changed something.
 function mergeBoss(base, mine, theirs) {
@@ -184,9 +207,9 @@ function mergeBoss(base, mine, theirs) {
     let value;
     if (base && same(mine[key], base[key])) value = theirs[key];       // only they changed it
     else if (base && same(theirs[key], base[key])) value = mine[key];  // only I changed it
-    else if (key === 'phases') {                                       // both: keep more work
-      value = phaseFocus(theirs.phases) > phaseFocus(mine.phases) ? theirs.phases : mine.phases;
-    } else if (key === 'defeatedAt') value = mine[key] ?? theirs[key];
+    else if (key === 'phases') value = mergePhases(base?.phases, mine.phases, theirs.phases);
+    else if (key === 'today') value = mergeToday(base?.today, mine.today, theirs.today);
+    else if (key === 'defeatedAt') value = mine[key] ?? theirs[key];
     else value = mine[key] ?? theirs[key];
     if (value !== undefined) result[key] = value;
   }

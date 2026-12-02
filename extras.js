@@ -28,10 +28,16 @@ function addPart(boss, text) {
 function spawnRepeat(boss) {
   if (!boss.repeatWeekly || boss.spawned) return null;
   boss.spawned = true;                       // never spawn twice from one boss
+  // The copy's id comes from its parent ("b_x" -> "b_x+1" -> "b_x+2"), so
+  // two devices that both defeat this boss make the SAME copy and sync
+  // merges them into one instead of keeping two.
+  const [root, generation = '0'] = boss.id.split('+');
+  const id = `${root}+${Number(generation) + 1}`;
+  if (state.bosses.some((b) => b.id === id)) return null;
   const next = new Date(boss.deadline);
   do { next.setDate(next.getDate() + 7); } while (next.getTime() <= Date.now());
   const copy = {
-    id: newId('b_'),
+    id,
     name: boss.name,
     createdAt: Date.now(),
     deadline: next.getTime(),

@@ -369,6 +369,9 @@ function renderEstimateHint() {
 function renderSettings() {
   $('#sound-toggle').checked = state.settings.sound;
   $('#reminder-toggle').checked = state.settings.reminders;
+  const hasCopy = savedCopy() !== null;
+  $('#restore-backup').hidden = !hasCopy;
+  $('#restore-hint').hidden = !hasCopy;
   for (const input of document.querySelectorAll('[data-length]')) {
     if (input !== document.activeElement) input.value = state.settings[input.dataset.length];
   }

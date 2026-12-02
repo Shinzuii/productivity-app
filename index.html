@@ -150,7 +150,7 @@
           <button type="button" id="delete-account" class="danger-btn" hidden>Delete account</button>
         </div>
         <p id="sync-status" class="hint" role="status"></p>
-        <p class="hint"><a href="privacy.html">Privacy</a> · Boss Fight 1.0.0</p>
+        <p class="hint"><a href="privacy.html">Privacy</a> · Boss Fight 1.1.0</p>
       </div>
       <div class="panel">
         <h3>Alerts</h3>
@@ -183,7 +183,9 @@
         <div class="actions">
           <button type="button" id="export" class="primary">Export backup</button>
           <button type="button" id="import">Import backup</button>
+          <button type="button" id="restore-backup" hidden>Restore saved copy</button>
         </div>
+        <p id="restore-hint" class="hint" hidden>The app kept a copy of your earlier data (from a damaged save, an import or a sign-in switch). You can bring it back here.</p>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </div>
     </section>

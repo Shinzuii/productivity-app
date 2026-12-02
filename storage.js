@@ -137,6 +137,11 @@ function backUp(raw) {
   try { localStorage.setItem(BACKUP_KEY, raw); } catch { /* nothing else we can do */ }
 }
 
+// The copy kept by backUp(), or null. Settings offers it as "Restore saved copy".
+function savedCopy() {
+  try { return localStorage.getItem(BACKUP_KEY); } catch { return null; }
+}
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

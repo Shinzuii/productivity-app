@@ -1,6 +1,6 @@
 {
   "name": "boss-fight",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "A to-do app where every deadline is a boss.",
   "scripts": {

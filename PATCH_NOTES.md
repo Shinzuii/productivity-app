@@ -1,4 +1,23 @@
-# Boss Fight 1.1.0 patch notes
+# Boss Fight patch notes
+
+## 1.1.1 (test fix)
+
+A fix for the test suite only. The app itself works the same as 1.1.0.
+
+- **Fixed a failing test in the automatic checks.** The 1.1.0 test
+  "import replaced the data" looked at the saved data the moment a backup
+  file was chosen, but importing a file finishes a moment later. On a fast
+  computer that did not matter, but on the slower GitHub Actions machine the
+  check ran too early and failed. The test now waits for the import to finish.
+  It also makes file reading slow on purpose, so this mistake cannot hide on
+  fast machines again. The test also now uses its own temporary file, so
+  several test runs at the same time can no longer overwrite each other's file.
+- Version 1.1.1 (Android versionCode 3, versionName 1.1.1). The offline cache
+  is now `bossfight-v10`.
+- No change to your data, sync or settings, so there is nothing to do when
+  updating from 1.1.0.
+
+## 1.1.0 (bug fixes)
 
 A bug-fix release. No new screens and no change to your data format, so
 existing saves, backups and cloud data keep working.

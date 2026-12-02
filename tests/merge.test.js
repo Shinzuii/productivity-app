@@ -69,15 +69,27 @@ const focus = (minutes, extra = {}) => boss({ phases: [{ estimatedMinutes: 60, f
   console.log('restore saved copy');
   {
     const { browser, page, errors, add, saved } = await openApp(server.url);
+    // Reading a file takes time. Make it slow on purpose, so the test must
+    // wait for the import to finish (a fast machine hides this).
+    await page.addInitScript(() => {
+      const read = File.prototype.text;
+      File.prototype.text = function slowText() { return new Promise((done) => setTimeout(() => done(read.call(this)), 300)); };
+    });
+    await page.reload();
     await add('Precious', '1', '2026-12-05T12:00');
     await page.click('#tab-settings');
     check(await page.isHidden('#restore-backup'), 'no restore button without a saved copy');
     // Importing a different backup keeps the current data as the saved copy
     const empty = JSON.stringify({ version: 1, bosses: [], xpMs: 0, days: {}, timer: null, rest: null, settings: {} });
-    const file = path.join(require('os').tmpdir(), 'bossfight-empty.json');
+    // A folder of its own, so runs at the same time never share a file
+    const file = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'bossfight-')), 'empty.json');
     fs.writeFileSync(file, empty);
     await page.setInputFiles('#import-file', file);
-    check((await saved()).bosses.length === 0, 'import replaced the data');
+    // The import finishes a moment after the file is chosen
+    const replaced = await page.waitForFunction(
+      () => JSON.parse(localStorage.getItem('bossfight.v1')).bosses.length === 0, null, { timeout: 5000 }
+    ).then(() => true, () => false);
+    check(replaced && (await saved()).bosses.length === 0, 'import replaced the data');
     await page.click('#tab-settings');
     check(await page.isVisible('#restore-backup'), 'restore button appears');
     await page.click('#restore-backup');

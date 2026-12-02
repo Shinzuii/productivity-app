@@ -4,6 +4,15 @@ A to-do web app where every task with a deadline is a boss. Focus on the task to
 
 Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build step.
 
+## Download
+
+**[Boss Fight 1.0.0](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0)** is the first release.
+
+- **Website:** https://shinzuii.github.io/productivity-app/ (install it from your browser's menu)
+- **Android:** [Boss.Fight.apk](https://github.com/Shinzuii/productivity-app/releases/download/v1.0.0/Boss.Fight.apk), then open it on your phone. You may need to allow installs from this source. The APK uses a test signing key, so it isn't for the Play Store.
+
+See the [release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0) for what's included.
+
 ## Features
 
 - **Summon a boss** with a task name, estimated hours and a deadline. Quick picks fill in common values.

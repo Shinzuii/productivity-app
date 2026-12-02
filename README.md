@@ -1,93 +1,119 @@
-# ⚔️ Boss Fight
+# Boss Fight
 
-A to-do web app where every task with a deadline is a boss. Focus on the task to deal damage, and defeat the boss before time runs out.
+[![Tests](https://github.com/Shinzuii/productivity-app/actions/workflows/test.yml/badge.svg)](https://github.com/Shinzuii/productivity-app/actions/workflows/test.yml)
 
-Built with plain HTML, CSS and JavaScript. No frameworks, libraries or build step.
+Boss Fight is a to-do app where every task with a deadline is a boss. Work on the task to deal damage, and defeat the boss before the deadline.
+
+It is written in plain HTML, CSS and JavaScript, with no framework, library or build step for the web version. An Android app is built from the same files with [Capacitor](https://capacitorjs.com).
+
+![Arena view](screenshots/arena.png)
 
 ## Download
 
-**[Boss Fight 1.0.0](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0)** is the first release.
-
 - **Website:** https://shinzuii.github.io/productivity-app/ (install it from your browser's menu)
-- **Android:** [Boss.Fight.apk](https://github.com/Shinzuii/productivity-app/releases/download/v1.0.0/Boss.Fight.apk), then open it on your phone. You may need to allow installs from this source. The APK uses a test signing key, so it isn't for the Play Store.
+- **Android:** [Boss Fight 1.0.0 APK](https://github.com/Shinzuii/productivity-app/releases/download/v1.0.0/Boss.Fight.apk). Open the file on your phone and allow installs from this source. This build uses a test signing key and is not a Google Play release.
 
-See the [release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0) for what's included.
+See the [v1.0.0 release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0).
 
 ## Features
 
-- **Summon a boss** with a task name, estimated hours and a deadline. Quick picks fill in common values.
-- **HP and countdown:** max HP is the estimate in minutes, and each card counts down to its deadline.
-- **Focus timer:** 25 minutes, with pause and stop. Each full focused minute deals 1 damage. Only one timer runs at a time.
-- **First strike:** a 5-minute session to make starting easier.
-- **Phase 2:** at 0 HP the app asks if the task is really done. If not, add more hours as new HP.
-- **Finish early** when a task is done before its HP runs out.
-- **Warnings:** a card shows *Danger* when the work left is more than 4 focus hours per day remaining, and *Overdue* after the deadline.
-- **Trophy room:** estimated time, focused time and date defeated for each finished boss.
-- **Edit and delete**, with a confirmation before deleting.
-- **Alerts:** a sound and an optional notification when a session or break ends.
-- **Breaks:** a 5-minute break is offered after each full focus session.
-- **Trophy management:** send a boss back to the arena or delete its trophy.
-- **Progress:** XP and levels (1 focused minute = 1 XP), daily streaks and boss tiers.
-- **Today's plan:** spreads the remaining work over the days before each deadline.
-- **Estimate learning:** after 3 fully timed victories, shows how your tasks compare with your guesses.
-- **Backup:** export and import your data as a JSON file.
-- **Offline and installable** when served over HTTPS.
-- **Deadline reminders** 1 day and 1 hour before.
-- **Your own timer lengths**, and **undo** after deleting.
-- **Subtasks**, **weekly repeating** tasks and **subject** filters.
-- **Weekly stats**, achievements, and themes unlocked by level.
-- **Android extras:** Pause/Stop buttons in the notification and a "Next boss" home screen widget.
-- **Optional accounts:** sign in with GitHub to sync between devices (needs the setup below).
+**Bosses and HP**
 
-## Run it
+- Add a boss with a name, estimated hours and deadline. Quick estimates and deadlines fill in common values.
+- Max HP equals the estimate in minutes. Each card shows remaining HP and a live countdown.
+- At 0 HP the app asks whether the task is really done. If it is not, add more hours as new HP.
+- Finish early at any time.
+- Cards show a **DANGER** warning when the work left is more than 4 focus hours per day until the deadline, and **OVERDUE** after the deadline. Both use text and border styling, not only color.
+- Subtasks, weekly repeating bosses, and subject tags with filters.
+- Edit or delete a boss. Deleting asks for confirmation and can be undone for 10 seconds.
+
+**Focus timer**
+
+- 25-minute focus sessions with pause and stop. Each full focused minute deals 1 damage. Only one timer runs at a time.
+- A 5-minute **First strike** makes starting easier.
+- A 5-minute break is offered after each full focus session.
+- The timer uses timestamps, so it stays accurate in background tabs and survives a page refresh.
+
+**Progress**
+
+- Trophy room: each defeated boss with its estimate, focused time and date.
+- Trophies can be sent back to the arena or deleted. Deleting a trophy keeps your XP.
+- XP and levels (1 focused minute = 1 XP), daily streaks, boss tiers, weekly stats and achievements.
+- Themes unlocked by level.
+- Today's plan spreads the remaining work across the days before each deadline.
+- Estimate learning: after 3 timed victories, shows how your estimates compare with your actual focus time.
+
+**Alerts and settings**
+
+- Sound and optional browser notifications when a session or break ends.
+- Deadline reminders 1 day and 1 hour before.
+- Custom session, first strike and break lengths.
+- Export and import your data as a JSON backup.
+- Offline support and installation when served over HTTPS.
+
+**Optional accounts and sync**
+
+- Sign in with GitHub to sync bosses, trophies, XP and settings between devices. See [Set up accounts and sync](#set-up-accounts-and-sync-optional).
+- The running timer and break stay on each device.
+
+**Android only**
+
+- Notifications keep working when the app is closed, though battery saver settings can delay them.
+- The notification has Pause/Resume and Stop buttons.
+- A "Next boss" home screen widget shows your nearest deadline.
+
+## Run it locally
 
 1. Clone the repository:
    ```bash
    git clone https://github.com/Shinzuii/productivity-app.git
+   cd productivity-app
    ```
 2. Open `index.html` in a modern browser.
 
-No installation or server is needed. Offline support and installing need the app to be served over HTTPS.
+No installation or server is needed. Offline support, installation and the service worker require the app to be served over HTTPS, so test those on the published site or a local HTTPS server.
 
 ## Publish with GitHub Pages
 
-1. Open the repository's **Settings → Pages**.
+1. Open **Settings → Pages** in the repository.
 2. Under **Build and deployment**, choose **Deploy from a branch**.
-3. Select `main` and `/ (root)`, then press **Save**.
+3. Select `main` and the `/ (root)` folder, then save.
 
-After a few minutes the app is at https://shinzuii.github.io/productivity-app/. Data saved there is separate from data saved when opening the file directly, so use export and import to move it.
+The app is then available at `https://<user>.github.io/<repository>/`. Browsers keep data separately for each address, so use export and import to move data between the file and the published site.
 
 ## Set up accounts and sync (optional)
 
+The app works without an account. Sync needs a Supabase project and a GitHub OAuth app.
+
 1. Turn on GitHub Pages (above).
 2. Create a project at [supabase.com](https://supabase.com/dashboard).
-3. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
-4. On GitHub, open **Settings → Developer settings → OAuth Apps → New OAuth App**.
-   - Homepage URL: `https://shinzuii.github.io/productivity-app/`
-   - Authorization callback URL: `https://YOUR-REF.supabase.co/auth/v1/callback`
-5. In Supabase, open **Authentication → Sign In / Providers → GitHub**, enable it, and paste the Client ID and Client Secret.
-6. In **Authentication → URL Configuration**, set the Site URL and add a redirect URL, both `https://shinzuii.github.io/productivity-app/`.
-7. Put the project URL and **publishable** key in `config.js`, then push.
+3. In the Supabase **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql).
+4. On GitHub, go to **Settings → Developer settings → OAuth Apps → New OAuth App**:
+   - Homepage URL: `https://<user>.github.io/<repository>/`
+   - Authorization callback URL: `https://<project-ref>.supabase.co/auth/v1/callback`
+5. In Supabase, go to **Authentication → Sign In / Providers → GitHub**, enable it, and paste the GitHub Client ID and Client Secret.
+6. In **Authentication → URL Configuration**, set the Site URL and add the same GitHub Pages address as a redirect URL.
+7. Put the Supabase project URL and the **publishable** key in `config.js`, then commit and push.
 
-The Client Secret belongs only in the Supabase dashboard. Never commit it or a secret key.
+The GitHub Client Secret belongs only in the Supabase dashboard. Never commit a secret key, a service role key or a client secret to this repository.
 
-The running timer and break stay on each device. Bosses, trophies, XP and settings sync.
+To enable **Delete account** in Settings, also run [`supabase/delete_account.sql`](supabase/delete_account.sql) once. See the [privacy note](privacy.html).
 
 ## Android app
 
-The Android app is built with [Capacitor](https://capacitorjs.com). It carries its own copy of the web files and adds alerts that arrive when the app is closed. The website still needs no build step.
+### Install a build
 
-### Get the APK
+Each push to `main` builds a debug APK in GitHub Actions:
 
-1. Open the repository's **Actions** tab and the latest **Build Android APK** run.
-2. Download **boss-fight-apk** under **Artifacts**, then unzip it.
-3. Copy `app-debug.apk` to your phone, open it and allow the installation.
+1. Open the **Actions** tab and the latest **Build Android APK** run.
+2. Download **boss-fight-apk** from the **Artifacts** section and unzip it.
+3. Copy `app-debug.apk` to your phone, open it, and allow the installation.
 
-This is a test build, not a Google Play release. If a newer APK will not install over the old one, uninstall first (sync or export your data before that).
+If a new APK will not install over an old one, export your data first, then uninstall the old app.
 
 ### Sign-in in the app
 
-In Supabase, open **Authentication → URL Configuration** and add this to **Redirect URLs**:
+Add this URL to **Authentication → URL Configuration → Redirect URLs** in Supabase, so GitHub sign-in returns to the app:
 
 ```
 io.github.shinzuii.bossfight://auth
@@ -95,17 +121,15 @@ io.github.shinzuii.bossfight://auth
 
 ### Build it yourself
 
-Needs Node.js 22+, JDK 21 and Android Studio.
+Requirements: Node.js 22 or later, JDK 21, and Android Studio.
 
 ```bash
 npm ci
-npm run sync        # copy web files into the Android project
+npm run sync          # copy the web files into the Android project
 npx cap open android
 ```
 
-After changing web files, run `npm run sync` again. Add any new web file to the list in `scripts/copy-web.js`.
-
-To enable **Delete account**, also run [`supabase/delete_account.sql`](supabase/delete_account.sql) once. See [the privacy note](privacy.html).
+Run `npm run sync` again after every change to the web files. New web files must also be added to the list in `scripts/copy-web.js`.
 
 ## Tests
 
@@ -115,52 +139,57 @@ npx playwright install chromium
 npm test
 ```
 
-## How to play
-
-1. Add a boss. If you already have one, press **+ New boss** first.
-2. Press **First strike** or **Start focus**.
-3. Work on the task while the timer runs.
-4. When HP reaches 0, confirm the task is done to move the boss to the trophy room.
-
-The timer keeps counting if you close the page, up to the end of the current session. Press **Pause** if you step away.
+`npm test` runs five browser suites: core rules, features, extras, sync and native (Android behaviour, with the Capacitor plugins faked). GitHub Actions runs the same command on every push to `main` and on every pull request.
 
 ## Project structure
 
-| File | Purpose |
+| Path | Purpose |
 | --- | --- |
 | `index.html` | Page structure, forms, card template and dialogs |
-| `style.css` | Retro theme, responsive layout and animations |
-| `app.js` | Events and startup |
-| `progress.js` | XP, streaks, tiers, estimate learning and daily plan |
-| `alerts.js` | Sound and notifications |
+| `style.css` | Theme, responsive layout and animations |
+| `storage.js` | Constants, loading and saving, damaged-data recovery |
+| `game.js` | Game rules, timer and deadline reminders |
+| `progress.js` | XP, levels, streaks, tiers, estimate learning and daily plan |
+| `extras.js` | Subtasks, repeats, subjects, weekly stats, achievements and themes |
+| `render.js` | Drawing the page and the home screen widget data |
+| `app.js` | Event handling and startup |
+| `alerts.js` | Sound and browser notifications |
 | `config.js`, `cloud.js` | Supabase settings, GitHub sign-in and sync |
-| `supabase/schema.sql` | Database table and access rules |
-| `storage.js`, `game.js`, `render.js` | Saving, game rules and timer, drawing the page |
-| `extras.js` | Subtasks, repeats, stats, achievements, themes |
-| `tests/` | Browser tests |
-| `native.js` | Android-only notifications, sign-in return and backup sharing |
-| `android/`, `capacitor.config.json`, `scripts/`, `package.json` | Android app |
-| `sw.js`, `manifest.webmanifest`, `icon-*.png` | Offline support and installing |
+| `native.js` | Android-only features: notifications, sign-in return, sharing and widget |
+| `sw.js`, `manifest.webmanifest` | Offline support and installation |
+| `privacy.html` | Privacy note |
+| `supabase/` | Database table, access rules and account deletion function |
+| `tests/` | Browser test suites |
+| `scripts/copy-web.js` | Copies the web files into the Android project |
+| `android/`, `capacitor.config.json` | Android project and Capacitor settings |
 
-## Settings
+## Tuning
 
-Timer lengths are in the app's Settings. Other constants are at the top of `storage.js` (`XP_PER_LEVEL`, `STREAK_MINUTES` and `MIN_TROPHIES_TO_LEARN` are in `progress.js`):
+Timer lengths are changed in the app's Settings. The values below are defaults or limits in the code:
 
-| Constant | Default | Meaning |
-| --- | --- | --- |
-| `FOCUS_HOURS_PER_DAY` | `4` | Focus hours per day used for the danger warning |
-| `FOCUS_MINUTES` | `25` | Length of a focus session |
-| `STRIKE_MINUTES` | `5` | Length of a first strike |
-| `BREAK_MINUTES` | `5` | Length of a break |
-| `MAX_HOURS` | `1000` | Largest estimate you can enter |
+| Constant | File | Default | Meaning |
+| --- | --- | --- | --- |
+| `FOCUS_MINUTES` | `storage.js` | `25` | Default focus session length |
+| `STRIKE_MINUTES` | `storage.js` | `5` | Default first strike length |
+| `BREAK_MINUTES` | `storage.js` | `5` | Default break length |
+| `MAX_LENGTH_MINUTES` | `storage.js` | `180` | Longest allowed session or break |
+| `FOCUS_HOURS_PER_DAY` | `storage.js` | `4` | Focus hours per day used for the DANGER warning |
+| `MAX_HOURS` | `storage.js` | `1000` | Largest estimate you can enter |
+| `MAX_PARTS` | `extras.js` | `30` | Most subtasks per boss |
+| `XP_PER_LEVEL` | `progress.js` | `100` | XP needed per level |
+| `STREAK_MINUTES` | `progress.js` | `5` | Focus minutes needed for a day to count toward a streak |
+| `MIN_TROPHIES_TO_LEARN` | `progress.js` | `3` | Victories needed before estimate learning appears |
+| `REMINDER_HOURS` | `game.js` | `[24, 1]` | Deadline reminders, in hours before the deadline |
 
 ## How it works
 
-- **Timer:** it stores timestamps instead of counting ticks, so it stays accurate in background tabs and survives a refresh.
-- **Saving:** data is kept in your browser's `localStorage` under `bossfight.v1`. Without accounts it does not sync between devices, and clearing site data erases it.
-- **Damaged data:** the app shows a warning instead of crashing, and attempts to save a backup under `bossfight.backup`.
+- **Timer:** the app stores start times and computes elapsed time, so it does not depend on counting ticks.
+- **Storage:** data is kept in the browser's `localStorage` under `bossfight.v1`. Clearing site data erases it.
+- **Damaged data:** if saved data cannot be read, the app shows a warning and starts fresh. It first tries to keep a copy under `bossfight.backup`.
+- **Sync:** the app merges changes from each device against the last synced version. Bosses edited on only one device keep that edit. If both devices change the same boss, the version with more focus time is kept for its HP, and other conflicting fields keep this device's value.
 
 ## Limitations
 
-- If two devices time the same boss before syncing, the larger amount of focus is kept for that boss, not the sum.
-- On the website, alerts only work while it is open. The Android app also alerts when closed, though battery saver settings can delay it.
+- Sync covers bosses, trophies, XP and settings. The running timer and break are not synced.
+- Website alerts only work while the page is open.
+- The Android APK in the releases is signed with a test key, so it cannot be used for Google Play.

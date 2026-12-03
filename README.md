@@ -6,14 +6,22 @@ Boss Fight is a to-do app where every task with a deadline is a boss. Work on th
 
 It is written in plain HTML, CSS and JavaScript, with no framework, library or build step for the web version. An Android app is built from the same files with [Capacitor](https://capacitorjs.com).
 
-![Arena view](screenshots/arena.png)
+| Arena | Focus session | Trophy Room |
+| --- | --- | --- |
+| ![Arena with a boss card](screenshots/arena.png) | ![A focus session in progress](screenshots/focus.png) | ![Trophy Room with the last 7 days](screenshots/trophies.png) |
+
+On wider screens the bosses sit in two columns:
+
+![Arena on a desktop screen](screenshots/desktop.png)
 
 ## Download
 
 - **Website:** https://shinzuii.github.io/productivity-app/ (install it from your browser's menu)
-- **Android:** [Boss Fight 1.0.0 APK](https://github.com/Shinzuii/productivity-app/releases/download/v1.0.0/Boss.Fight.apk). Open the file on your phone and allow installs from this source. This build uses a test signing key and is not a Google Play release.
+- **Android:** [Boss Fight 1.1.1 APK](https://github.com/Shinzuii/productivity-app/releases/download/v1.1.1/Boss.Fight.apk). Open the file on your phone and allow installs from this source. This build uses a test signing key and is not a Google Play release.
 
-See the [v1.0.0 release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.0.0).
+The website runs version 1.2.0. For a 1.2.0 Android build, [install it from GitHub Actions](#install-a-build). The screenshots above show 1.2.0.
+
+See the [patch notes](PATCH_NOTES.md) and the [v1.1.1 release](https://github.com/Shinzuii/productivity-app/releases/tag/v1.1.1).
 
 ## Features
 
@@ -139,7 +147,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` runs five browser suites: core rules, features, extras, sync and native (Android behaviour, with the Capacitor plugins faked). GitHub Actions runs the same command on every push to `main` and on every pull request.
+`npm test` runs six browser suites: core rules, features, extras, sync, native (Android behaviour, with the Capacitor plugins faked) and merge (sync conflicts and restoring a saved copy). GitHub Actions runs the same command on every push to `main` and on every pull request.
 
 ## Project structure
 

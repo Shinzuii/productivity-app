@@ -18,6 +18,8 @@ same, and so are your data, sync and settings.
   and lines up the times on the right.
 - Version 1.2.0 (Android versionCode 4, versionName 1.2.0). The offline cache
   is now `bossfight-v11`.
+- README: new screenshots, the download link now points to the 1.1.1 APK
+  release, and the test list includes the merge suite.
 
 ## 1.1.1 (test fix)
 

@@ -1,5 +1,24 @@
 # Boss Fight patch notes
 
+## 1.2.0 (interface update)
+
+A tidier layout. Colors, font, pixel style and the unlockable themes are the
+same, and so are your data, sync and settings.
+
+- **Tabs** now sit in one evenly spaced row, including on narrow phones.
+- **Header** has a smaller tagline.
+- **Arena** heading and **+ New boss** now come first, with Today's plan below
+  them in a slimmer bar.
+- **Boss cards** have a framed portrait, a smaller countdown beside the HP and
+  slightly tighter spacing.
+- **Focus timer** text scales with the screen so it fits on phones.
+- **Damage numbers** now float up from the boss portrait instead of covering
+  the timer.
+- **Last 7 days** shows a track for every day, including days with no focus,
+  and lines up the times on the right.
+- Version 1.2.0 (Android versionCode 4, versionName 1.2.0). The offline cache
+  is now `bossfight-v11`.
+
 ## 1.1.1 (test fix)
 
 A fix for the test suite only. The app itself works the same as 1.1.0.

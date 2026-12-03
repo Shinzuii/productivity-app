@@ -32,6 +32,7 @@ body {
 .top { padding-bottom: 0; }
 .top { text-align: center; }
 .top p { color: var(--muted); }
+.top > p { font-size: 0.875rem; text-wrap: balance; }
 
 h1 {
   color: var(--accent);
@@ -42,7 +43,13 @@ h1 {
 h2 { font-size: 1.2rem; margin: 1rem 0 0.75rem; color: var(--accent); }
 h3 { font-size: 1.15rem; line-height: 1.3; overflow-wrap: anywhere; text-wrap: balance; }
 
-.tabs { display: flex; gap: 0.75rem; justify-content: center; margin-top: 1rem; flex-wrap: wrap; }
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, auto);  /* longer labels get more room */
+  gap: 0.5rem;
+  max-width: 28rem;
+  margin: 0.75rem auto 0;
+}
 /* The pressed tab gets an arrow too, not only a color */
 .tabs [aria-pressed="true"] { background: var(--accent); color: #1a1400; }
 .tabs [aria-pressed="true"]::before { content: "▶ "; }
@@ -121,11 +128,22 @@ button.quiet, summary { background: transparent; border: 0; box-shadow: none; co
 
 .cards { list-style: none; display: grid; gap: 1.25rem; padding-bottom: 6rem; align-items: start; }
 
-.card { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.card { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
 .due { color: var(--muted); font-size: 0.875rem; }
 .card-head { display: flex; gap: 0.75rem; align-items: center; }
 .card-head > div { min-width: 0; }
-.sprite { font-size: 2.5rem; }
+/* The boss portrait sits in its own pixel frame */
+.sprite {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  font-size: 2.25rem;
+  line-height: 1;
+  background: var(--bg);
+  border: 2px solid var(--line);
+}
 .phase { color: var(--accent); }
 
 /* The fight in progress spans the full width */
@@ -135,9 +153,9 @@ button.quiet, summary { background: transparent; border: 0; box-shadow: none; co
 .card.is-overdue { background: var(--overdue-bg); border: 3px dashed var(--danger); }
 .badge { align-self: start; font-weight: bold; border: 2px solid currentColor; padding: 0.15rem 0.5rem; }
 
-.stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-bottom: -0.4rem; }
+.stats { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.75rem; margin-bottom: -0.3rem; }
 .hp-text { font-weight: bold; }
-.countdown { color: var(--muted); }
+.countdown { color: var(--muted); font-size: 0.875rem; }
 /* Equal-width digits stop the numbers jiggling every second */
 .stats, .timer, .risk, .trophy dd { font-variant-numeric: tabular-nums; }
 
@@ -153,7 +171,7 @@ button.quiet, summary { background: transparent; border: 0; box-shadow: none; co
 }
 
 .session { text-align: center; }
-.timer { font-size: 2rem; font-weight: bold; color: var(--accent); }
+.timer { font-size: clamp(1.25rem, 6.5vw, 2rem); font-weight: bold; color: var(--accent); }
 .session-bar { height: 0.5rem; background: #000; margin-top: 0.25rem; }
 .session-fill { height: 100%; background: var(--accent); }
 .busy-note { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
@@ -169,7 +187,7 @@ button.quiet, summary { background: transparent; border: 0; box-shadow: none; co
   align-items: start;
   gap: 0.5rem;
   border-top: 2px solid var(--line);
-  padding-top: 0.5rem;
+  padding-top: 0.25rem;
 }
 .card-foot .quiet { padding-inline: 0; }
 summary { min-height: 2.75rem; padding-block: 0.6rem; cursor: pointer; text-align: right; }
@@ -216,12 +234,12 @@ dialog .actions { margin-top: 0.75rem; }
 .hud { max-width: 22rem; margin: 0.75rem auto 0; font-size: 0.875rem; }
 .xp-bar { height: 0.6rem; background: #000; border: 1px solid var(--line); }
 .xp-fill { height: 100%; background: var(--accent); transition: width 0.4s steps(8); }
-.tabs { gap: 0.5rem; }
-
 .panel.rest, .panel.plan { max-width: none; margin-bottom: 1rem; }
 .rest { border-color: var(--accent); text-align: center; }
 .rest .actions { justify-content: center; margin-top: 0.5rem; }
+.panel.plan { padding-block: 0.25rem; }
 .plan summary { text-align: left; color: var(--text); }
+.plan[open] { padding-bottom: 0.75rem; }
 .plan ul { list-style: none; overflow-wrap: anywhere; }
 .plan li::before { content: "▸ "; }
 .hint { color: var(--muted); font-size: 0.875rem; margin: 0.5rem 0; }
@@ -237,8 +255,8 @@ dialog .actions { margin-top: 0.75rem; }
 .card { position: relative; }
 .damage {
   position: absolute;
-  right: 1.25rem;
-  top: 40%;
+  left: 1.25rem;          /* over the portrait, so it hides no text */
+  top: 1.5rem;
   font-size: 2rem;
   font-weight: bold;
   color: var(--accent);
@@ -276,8 +294,9 @@ dialog .actions { margin-top: 0.75rem; }
   .xp-fill { transition: none; }
 }
 
-/* Smaller tabs so all three fit on one row on most phones */
-.tabs button { font-size: 0.875rem; padding-inline: 0.6rem; }
+/* Smaller text so all three tabs fit on one row */
+.tabs button { font-size: 0.875rem; padding-inline: 0.25rem; line-height: 1.2; }
+@media (max-width: 22.5rem) { .tabs button { font-size: 0.75rem; } }
 .victory { background: rgb(0 0 0 / 0.8); }
 
 /* Keep content clear of the status bar and gesture area in the Android app */
@@ -307,7 +326,13 @@ select { width: 100%; min-height: 2.75rem; font: inherit; color: var(--text); ba
 details.panel summary { text-align: left; color: var(--text); }
 .week, .badges { list-style: none; }
 .week li { display: grid; grid-template-columns: 3rem 1fr 4.5rem; gap: 0.5rem; align-items: center; font-variant-numeric: tabular-nums; }
-.week-bar { height: 0.75rem; width: calc(var(--size) * 100%); background: var(--accent); }
+.week { margin-top: 0.5rem; }
+.week li span:last-child { text-align: right; }
+.week-bar {
+  height: 0.75rem;
+  background: linear-gradient(90deg, var(--accent) calc(var(--size) * 100%), #000 0);
+  border: 1px solid var(--line);
+}
 .badges li { padding-block: 0.25rem; }
 .badges .locked { color: var(--muted); }
 

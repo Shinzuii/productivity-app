@@ -253,6 +253,17 @@ function renderArena(now) {
 
   $('#filter-empty').hidden = !filter || active.length === 0 || active.some((b) => !cards.get(b.id).hidden);
 
+  // At-a-glance counts so you know how the arena looks before scrolling
+  const endOfDay = new Date(now);
+  endOfDay.setHours(23, 59, 59, 999);
+  const dueToday = active.filter((b) => b.deadline > now && b.deadline <= endOfDay.getTime()).length;
+  const atRisk = active.filter((b) => ['danger', 'overdue'].includes(bossStatus(b, now))).length;
+  $('#arena-summary').hidden = active.length === 0;
+  $('#summary-active').textContent = active.length;
+  $('#summary-today').textContent = dueToday;
+  $('#summary-risk').textContent = atRisk;
+  $('#summary-risk').parentElement.classList.toggle('is-risk', atRisk > 0);
+
   // With no bosses the form is always open; otherwise the button toggles it
   const none = active.length === 0;
   $('#empty').hidden = !none;

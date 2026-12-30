@@ -35,6 +35,24 @@ const { check, serve, openApp } = require('./helpers');
   check(await card('Report').count() === 0, 'deleted');
   await page.click('#undo-button');
   check(await card('Report').count() === 1, 'undo restores it');
+
+  // deleting the boss you are focusing and undoing keeps the time, paused
+  check(await page.isVisible('#arena-summary'), 'arena summary is visible');
+  const activeCount = await page.evaluate(() => state.bosses.filter((b) => b.defeatedAt === null).length);
+  check(await page.textContent('#summary-active') === String(activeCount), 'arena summary counts active bosses');
+  await card('Report').locator('[data-action=start]').click();
+  await wait('01:00');
+  await card('Report').locator('summary', { hasText: 'Edit or delete' }).click();
+  await card('Report').locator('[data-action=delete]').click();
+  check(await card('Report').count() === 0, 'deleted while focusing');
+  await page.click('#undo-button');
+  const restored = await saved();
+  check(restored.timer && restored.timer.startedAt === null, 'undo brings the timer back paused');
+  check((await card('Report').locator('.timer').textContent()).includes('Paused'), 'card shows the paused timer');
+  const hpBefore = await card('Report').locator('.hp-text').textContent();
+  await card('Report').locator('[data-action=pause]').click();
+  await wait('01:00');
+  check((await card('Report').locator('.hp-text').textContent()) !== hpBefore, 'resumed timer keeps counting');
   check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
   await browser.close();
   site.close();

@@ -1,5 +1,44 @@
 # Boss Fight patch notes
 
+## 1.3.0 (interface update and fixes)
+
+A visual polish pass with two bug fixes. Your colors, pixel style and unlocked
+themes are unchanged, and saves, sync and settings keep working as before.
+
+### Interface
+
+- **Arena summary:** a small strip above the plan shows how many bosses are in
+  the arena, how many are due today and how many are at risk.
+- **Boss cards:** the active card now gets an accent outline and shadow, the
+  portrait has a pixel drop shadow, the "timer is running elsewhere" note is
+  easier to spot and the parts list has a clearer divider.
+- **Forms and settings:** inputs and selects highlight in the accent color when
+  focused, quick-pick chips are calmer, headings match the theme, and Settings
+  cards use two columns on wider screens.
+- **Empty state and dialogs:** the empty arena and trophy room now sit in
+  framed boxes, dialogs have a deeper pixel shadow, and the toast fades in.
+- **Readability:** the header, progress bar, weekly chart, trophy details,
+  achievement list and disabled buttons all have cleaner spacing and contrast.
+- **Accessibility:** the tabs now point at their panels with `aria-controls`,
+  and button/card transitions are turned off when reduced motion is requested.
+
+### Fixed
+
+- **Undo after deleting a boss you were focusing lost the timer.** The timer
+  is now brought back paused at the moment you deleted the boss, so you can
+  resume it and keep the time already earned.
+- **Damaged backups could load an impossible timer.** A saved timer with a
+  zero or negative length, or negative counted time, is now rejected instead
+  of being restored.
+
+### Also changed
+
+- Version 1.3.0 (Android versionCode 5, versionName 1.3.0). The offline cache
+  is now `bossfight-v12`.
+- README download and release links point to 1.3.0.
+- Tests in `tests/features.test.js` cover the arena summary and undo with a
+  running timer.
+
 ## 1.2.0 (interface update)
 
 A tidier layout. Colors, font, pixel style and the unlockable themes are the

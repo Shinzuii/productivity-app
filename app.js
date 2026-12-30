@@ -21,22 +21,39 @@ function closeAddForm() {
 
 // Keeps the last deleted boss for a few seconds
 let removed = null;
+let removedTimer = null;
 let undoTimeout = null;
 
 function removeWithUndo(id) {
+  // Deleting the boss you are focusing stops its timer, but keep the time
+  // already done so Undo can bring the timer back in a paused state.
+  const active = state.timer && state.timer.bossId === id
+    ? { ...state.timer, accumulatedMs: elapsedMs(state.timer, Date.now()), startedAt: null }
+    : null;
   removed = findBoss(id);
+  removedTimer = active;
   deleteBoss(id);
   $('#undo-text').textContent = `Deleted "${removed.name}".`;
   $('#undo').hidden = false;
   clearTimeout(undoTimeout);
-  undoTimeout = setTimeout(() => { $('#undo').hidden = true; removed = null; }, 10000);
+  undoTimeout = setTimeout(() => {
+    $('#undo').hidden = true;
+    removed = null;
+    removedTimer = null;
+  }, 10000);
 }
 
 function undoDelete() {
   if (!removed || findBoss(removed.id)) return;
   state.bosses.push(removed);
-  announce(`"${removed.name}" is back.`);
+  const restoredTimer = removedTimer && !state.timer ? removedTimer : null;
+  if (restoredTimer) state.timer = restoredTimer;
+  announce(restoredTimer
+    ? `"${removed.name}" is back. Its timer is paused where you left it.`
+    : `"${removed.name}" is back.`);
   removed = null;
+  removedTimer = null;
+  clearTimeout(undoTimeout);
   $('#undo').hidden = true;
   commit();
 }

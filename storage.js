@@ -57,7 +57,9 @@ function isValidBoss(b) {
 
 function isValidTimer(t, bosses) {
   return Boolean(t) &&
-    isNumber(t.durationMs) && isNumber(t.creditedMs) && isNumber(t.accumulatedMs) &&
+    isNumber(t.durationMs) && t.durationMs > 0 &&
+    isNumber(t.creditedMs) && t.creditedMs >= 0 &&
+    isNumber(t.accumulatedMs) && t.accumulatedMs >= 0 &&
     (t.startedAt === null || isNumber(t.startedAt)) &&
     bosses.some((b) => b.id === t.bossId && b.defeatedAt === null);
 }

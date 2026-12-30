@@ -6,7 +6,7 @@ A to-do app where every deadline is a boss. A task's estimate is its HP, focused
 
 Built with plain HTML, CSS and JavaScript (no framework or web build step), packaged for Android with [Capacitor](https://capacitorjs.com).
 
-**[Open the web app](https://shinzuii.github.io/productivity-app/)** · **[Download the Android APK](https://github.com/Shinzuii/productivity-app/releases/download/v1.2.0/Boss.Fight.apk)** · [Release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.2.0) · [Patch notes](PATCH_NOTES.md)
+**[Open the web app](https://shinzuii.github.io/productivity-app/)** · **[Download the Android APK](https://github.com/Shinzuii/productivity-app/releases/download/v1.3.0/Boss.Fight.apk)** · [Release notes](https://github.com/Shinzuii/productivity-app/releases/tag/v1.3.0) · [Patch notes](PATCH_NOTES.md)
 
 > The APK is a test-signed debug build, not a Google Play release. If it won't install over an older version, export a backup, uninstall, install, then import.
 
